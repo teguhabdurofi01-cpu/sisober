@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ClipboardCheck, Database, LayoutDashboard, Settings, UserRound, Users } from "lucide-react";
+import { Bell, ClipboardCheck, Database, FileUp, LayoutDashboard, Settings, UserRound, Users } from "lucide-react";
 
 const items = [
   ["/dashboard", "Beranda", LayoutDashboard],
@@ -11,6 +11,7 @@ const items = [
   ["/notifications", "Notifikasi", Bell],
   ["/settings", "Profil", UserRound],
   ["/admin/users", "Pengguna", Users],
+  ["/admin/import", "Impor", FileUp],
   ["/admin/master-data", "Kelola", Settings],
 ] as const;
 
