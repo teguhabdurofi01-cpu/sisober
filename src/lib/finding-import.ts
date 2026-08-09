@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { parseFindingDescription } from "@/lib/finding-parser";
 
 export const CSV_COLUMNS = [
   "SISOBER_ID",
@@ -36,6 +37,26 @@ export type CsvFindingRow = {
 };
 const value = (row: Record<string, unknown>, key: string) =>
   String(row[key] ?? "").trim();
+const months: Record<string, number> = {
+  JANUARI: 1,
+  FEBRUARI: 2,
+  MARET: 3,
+  APRIL: 4,
+  MEI: 5,
+  MAY: 5,
+  JUNE: 6,
+  JUNI: 6,
+  JULY: 7,
+  JULI: 7,
+  AUGUST: 8,
+  AGUSTUS: 8,
+  SEPTEMBER: 9,
+  OCTOBER: 10,
+  OKTOBER: 10,
+  NOVEMBER: 11,
+  DECEMBER: 12,
+  DESEMBER: 12,
+};
 export function parseFindingCsv(bytes: ArrayBuffer) {
   const workbook = XLSX.read(bytes, { type: "array", raw: true });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -51,6 +72,66 @@ export function parseFindingCsv(bytes: ArrayBuffer) {
       blankrows: false,
     })[0] ?? []
   ).map((x) => String(x).trim().toUpperCase());
+  if (
+    headers.includes("FINDING NEGATIF CATEGORY") &&
+    headers.includes("DETAILED DESCRIPTION")
+  ) {
+    const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: "",
+      raw: false,
+    });
+    const index = (name: string) => headers.indexOf(name);
+    const rows: CsvFindingRow[] = rawRows
+      .slice(1)
+      .map((values, rowIndex) => {
+        const company = String(values[index("COMPANY NAME")] ?? "")
+          .trim()
+          .toUpperCase();
+        const description = String(
+          values[index("DETAILED DESCRIPTION")] ?? "",
+        ).trim();
+        const parsed = parseFindingDescription(description, company);
+        const day = Number(values[index("DATE")]),
+          month =
+            months[
+              String(values[index("MONTH")] ?? "")
+                .trim()
+                .toUpperCase()
+            ],
+          year = Number(values[index("YEARS")]);
+        const date =
+          day && month && year
+            ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+            : "";
+        const rawStatus = String(values[index("KETERANGAN")] ?? "")
+          .trim()
+          .toUpperCase();
+        return {
+          sourceRow: rowIndex + 2,
+          sisoberId: "",
+          date,
+          category: String(
+            values[index("FINDING NEGATIF CATEGORY")] ?? "",
+          ).trim(),
+          unitNumber: parsed.unitNumber ?? "",
+          remarks: parsed.remark || description,
+          contractorCode: company,
+          contractorName: "",
+          section: String(values[index("SECTION HAULING")] ?? "")
+            .trim()
+            .toUpperCase(),
+          status: rawStatus === "CLOSE" ? "CLOSED" : rawStatus,
+          targetDate: "",
+          evidenceRequirement: "",
+          createdAt: "",
+          closedAt: "",
+          source: "LEGACY_CSV",
+        };
+      })
+      .filter((row) => row.date || row.remarks || row.contractorCode);
+    return { rows };
+  }
   const missing = [
     "DATE",
     "CATEGORY",

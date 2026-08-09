@@ -13,4 +13,17 @@ describe("CSV round trip", () => {
     });
     expect(fingerprint(row)).toContain("dt stm hlg 893");
   });
+  it("accepts the original SISOBER summary CSV and normalizes it", () => {
+    const csv =
+      ",NO,NO.,DATE,MONTH,YEARS,FINDING NEGATIF CATEGORY,DETAILED DESCRIPTION,COMPANY NAME,SECTION HAULING,KETERANGAN\r\n,1,1,28,DECEMBER,2025,APAR,DT STM HLG 893 APAR tidak tersedia,STM,SAPROLITE,Close";
+    const row = parseFindingCsv(new TextEncoder().encode(csv).buffer).rows[0];
+    expect(row).toMatchObject({
+      date: "2025-12-28",
+      contractorCode: "STM",
+      section: "SAPROLITE",
+      status: "CLOSED",
+      unitNumber: "DT STM HLG 893",
+      remarks: "APAR tidak tersedia",
+    });
+  });
 });
