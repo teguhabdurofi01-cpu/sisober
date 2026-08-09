@@ -1,223 +1,247 @@
 "use client";
-
 import { useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  FileSpreadsheet,
+  FileText,
   LoaderCircle,
   Upload,
 } from "lucide-react";
-
-type Result = {
-  row: number;
-  status: "READY" | "IMPORTED" | "SKIPPED" | "ERROR";
+type Row = {
+  sourceRow: number;
+  sisoberId: string;
+  date: string;
+  category: string;
+  unitNumber: string;
+  remarks: string;
+  contractorCode: string;
+  contractorName: string;
+  section: string;
+  status: string;
+  targetDate: string;
+  evidenceRequirement: string;
+  createdAt: string;
+  closedAt: string;
+  source: string;
+  state: string;
   message: string;
+  matchedId?: string;
+  action: "IMPORT" | "UPDATE" | "SKIP";
 };
-type Report = {
-  fileName: string;
-  sheetName: string;
-  total: number;
-  ready: number;
-  imported: number;
-  skipped: number;
-  errors: number;
-  results: Result[];
-};
-
+type Payload = { rows: Row[]; summary: Record<string, number>; error?: string };
+const editable = [
+  { key: "sisoberId", label: "SISOBER ID" },
+  { key: "date", label: "DATE" },
+  { key: "category", label: "CATEGORY" },
+  { key: "unitNumber", label: "UNIT" },
+  { key: "remarks", label: "REMARKS" },
+  { key: "contractorCode", label: "CONTRACTOR" },
+  { key: "section", label: "SECTION" },
+  { key: "status", label: "STATUS" },
+] as const;
 export function BatchImporter() {
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [report, setReport] = useState<Report | null>(null);
-  const [busy, setBusy] = useState<"validate" | "import" | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [error, setError] = useState("");
-
-  function send(intent: "validate" | "import") {
-    if (!file || busy) return;
-    setBusy(intent);
-    setProgress(0);
+  const [file, setFile] = useState<File | null>(null),
+    [rows, setRows] = useState<Row[]>([]),
+    [summary, setSummary] = useState<Record<string, number>>({}),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function upload() {
+    if (!file) return;
+    setBusy(true);
     setError("");
     const body = new FormData();
     body.set("file", file);
-    body.set("intent", intent);
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/import/findings");
-    xhr.upload.onprogress = (event) =>
-      event.lengthComputable &&
-      setProgress(Math.round((event.loaded / event.total) * 70));
-    xhr.onreadystatechange = () => {
-      if (xhr.readyState !== XMLHttpRequest.DONE) return;
-      setBusy(null);
-      setProgress(100);
-      let payload: Report & { error?: string };
-      try {
-        payload = JSON.parse(xhr.responseText);
-      } catch {
-        setError("Respons server tidak dapat dibaca");
-        return;
-      }
-      if (xhr.status < 200 || xhr.status >= 300) {
-        setError(payload.error || "Impor gagal");
-        return;
-      }
-      setReport(payload);
-      if (intent === "import" && payload.imported > 0)
-        window.setTimeout(() => window.location.reload(), 1400);
-    };
-    xhr.onerror = () => {
-      setBusy(null);
-      setError("Koneksi terputus saat mengunggah file");
-    };
-    xhr.send(body);
+    try {
+      const response = await fetch("/api/import/findings", {
+        method: "POST",
+        body,
+      });
+      const payload = (await response.json()) as Payload;
+      if (!response.ok) throw new Error(payload.error);
+      setRows(payload.rows);
+      setSummary(payload.summary);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Validasi gagal");
+    } finally {
+      setBusy(false);
+    }
   }
-
+  async function send(intent: "validate" | "commit") {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/import/findings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ intent, rows }),
+      });
+      const payload = (await response.json()) as Payload;
+      if (!response.ok) throw new Error(payload.error);
+      setRows(payload.rows);
+      setSummary(payload.summary);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Proses gagal");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const update = (index: number, key: keyof Row, value: string) =>
+    setRows((current) =>
+      current.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
+    );
+  const actionable = rows.filter(
+    (r) => r.action !== "SKIP" && r.state !== "INVALID",
+  ).length;
   return (
     <div className="space-y-5">
       <section className="panel p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 font-black">
-              <FileSpreadsheet className="text-[var(--accent)]" />
-              Unggah workbook
+              <FileText className="text-[var(--accent)]" />
+              Impor CSV
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-              Gunakan worksheet SUMMARY dengan struktur workbook SISOBER lama.
-              Validasi tidak mengubah database.
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Unggah export SISOBER atau template CSV. Semua koreksi dapat
+              dilakukan di tabel staging.
             </p>
           </div>
           <a className="btn btn-secondary" href="/api/import/findings/template">
-            Unduh template
+            Unduh template CSV
           </a>
         </div>
         <input
           ref={input}
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept=".csv,text/csv"
           className="sr-only"
-          onChange={(event) => {
-            const next = event.target.files?.[0] || null;
-            setFile(next);
-            setReport(null);
-            setError("");
+          onChange={(e) => {
+            setFile(e.target.files?.[0] || null);
+            setRows([]);
           }}
         />
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="mt-5 flex min-h-36 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--line)] bg-white/70 p-6 text-center transition hover:border-[var(--accent)]"
+          className="mt-5 flex min-h-28 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--line)] bg-white p-5"
         >
           <Upload className="text-[var(--accent)]" />
-          <b className="mt-2">{file?.name || "Pilih Excel atau CSV"}</b>
-          <span className="mt-1 text-xs text-[var(--muted)]">
-            Maksimal 8 MB dan 1.500 baris
-          </span>
+          <b className="mt-2">{file?.name || "Pilih file CSV"}</b>
         </button>
-        {busy ? (
-          <div className="mt-4" role="status">
-            <div className="mb-2 flex justify-between text-xs font-bold">
-              <span className="flex items-center gap-2">
-                <LoaderCircle size={14} className="animate-spin" />
-                {busy === "validate"
-                  ? "Memvalidasi workbook"
-                  : "Mengimpor temuan"}
-              </span>
-              <span>{progress}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full bg-[var(--accent)] transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        ) : null}
-        {error ? (
-          <p className="mt-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <AlertTriangle className="shrink-0" size={18} />
+        {error && (
+          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
             {error}
           </p>
-        ) : null}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            className="btn"
-            disabled={!file || !!busy}
-            onClick={() => send("validate")}
-          >
-            1. Validasi data
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn" disabled={!file || busy} onClick={upload}>
+            {busy ? (
+              <LoaderCircle className="mr-2 inline animate-spin" size={15} />
+            ) : null}
+            Baca & cocokkan
           </button>
-          <button
-            className="btn bg-[#b65a12]"
-            disabled={
-              !file ||
-              !!busy ||
-              !report ||
-              report.ready === 0 ||
-              report.errors > 0
-            }
-            onClick={() => send("import")}
-          >
-            2. Impor {report?.ready || 0} baris valid
-          </button>
+          {rows.length > 0 && (
+            <>
+              <button
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => send("validate")}
+              >
+                Validasi ulang koreksi
+              </button>
+              <button
+                className="btn bg-[#b65a12]"
+                disabled={busy || actionable === 0 || Boolean(summary.INVALID)}
+                onClick={() => send("commit")}
+              >
+                Terapkan {actionable} baris
+              </button>
+            </>
+          )}
         </div>
-        {report?.errors ? (
-          <p className="mt-3 text-xs font-bold text-amber-800">
-            Perbaiki seluruh error lalu validasi ulang. Impor dikunci agar data
-            setengah matang tidak masuk.
-          </p>
-        ) : null}
       </section>
-      {report ? (
+      {rows.length > 0 && (
         <section className="panel overflow-hidden">
-          <div className="grid grid-cols-2 gap-px bg-[var(--line)] sm:grid-cols-5">
-            {[
-              ["Total", report.total],
-              ["Siap", report.ready],
-              ["Diimpor", report.imported],
-              ["Dilewati", report.skipped],
-              ["Error", report.errors],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="bg-white p-4">
-                <p className="text-xs font-bold uppercase text-[var(--muted)]">
-                  {label}
-                </p>
-                <p className="mt-1 text-2xl font-black">{value}</p>
-              </div>
+          <div className="flex flex-wrap gap-2 border-b border-[var(--line)] p-4">
+            {Object.entries(summary).map(([key, value]) => (
+              <span
+                key={key}
+                className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold"
+              >
+                {key}: {value}
+              </span>
             ))}
           </div>
-          <div className="max-h-96 overflow-auto">
+          {summary.INVALID ? (
+            <p className="m-4 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-900">
+              Perbaiki baris INVALID lalu klik Validasi ulang koreksi.
+            </p>
+          ) : null}
+          <div className="max-h-[38rem] overflow-auto">
             <table>
               <thead>
                 <tr>
-                  <th>Baris Excel</th>
-                  <th>Status</th>
-                  <th>Hasil validasi</th>
+                  <th>Row</th>
+                  <th>Klasifikasi & alasan</th>
+                  {editable.map((x) => (
+                    <th key={x.key}>{x.label}</th>
+                  ))}
+                  <th>Tindakan</th>
                 </tr>
               </thead>
               <tbody>
-                {report.results.map((item) => (
-                  <tr key={item.row}>
-                    <td className="font-black">{item.row}</td>
-                    <td>
+                {rows.map((row, index) => (
+                  <tr key={`${row.sourceRow}-${index}`}>
+                    <td className="font-black">{row.sourceRow}</td>
+                    <td className="min-w-72">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold ${item.status === "ERROR" ? "bg-red-50 text-red-700" : item.status === "SKIPPED" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-black ${row.state === "INVALID" ? "bg-red-50 text-red-700" : row.state === "NEW" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}
                       >
-                        {item.status === "ERROR" ? (
+                        {row.state === "INVALID" ? (
                           <AlertTriangle size={13} />
                         ) : (
                           <CheckCircle2 size={13} />
                         )}{" "}
-                        {item.status}
+                        {row.state}
                       </span>
+                      <p className="mt-2 text-xs leading-5">{row.message}</p>
                     </td>
-                    <td>{item.message}</td>
+                    {editable.map((field) => (
+                      <td key={field.key}>
+                        <input
+                          className="field min-w-36"
+                          value={String(row[field.key] || "")}
+                          onChange={(e) =>
+                            update(index, field.key, e.target.value)
+                          }
+                        />
+                      </td>
+                    ))}
+                    <td>
+                      <select
+                        className="field min-w-28"
+                        value={row.action}
+                        onChange={(e) =>
+                          update(index, "action", e.target.value)
+                        }
+                      >
+                        <option value="SKIP">Lewati</option>
+                        {row.state === "CHANGED" && (
+                          <option value="UPDATE">Perbarui</option>
+                        )}
+                        {["NEW", "POSSIBLE_DUPLICATE"].includes(row.state) && (
+                          <option value="IMPORT">Impor</option>
+                        )}
+                      </select>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </section>
-      ) : null}
+      )}
     </div>
   );
 }

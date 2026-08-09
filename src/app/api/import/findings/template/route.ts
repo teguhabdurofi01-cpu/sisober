@@ -1,69 +1,38 @@
-import ExcelJS from "exceljs";
 import { requireUser } from "@/lib/supabase/server";
-
+import { CSV_COLUMNS } from "@/lib/finding-import";
 export async function GET() {
   const ctx = await requireUser();
   if (!ctx || ctx.profile.role !== "SUPER_ADMIN")
     return new Response("Forbidden", { status: 403 });
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("SUMMARY", {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-  sheet.addRow([
+  const sample = [
     "",
-    "NO",
-    "NO.",
-    "DATE",
-    "MONTH",
-    "YEARS",
-    "FINDING NEGATIF CATEGORY",
-    "DETAILED DESCRIPTION",
-    "COMPANY NAME",
-    "SECTION HAULING",
-    "KETERANGAN",
-  ]);
-  sheet.addRow([
-    "",
-    1,
-    1,
-    9,
-    "AUGUST",
-    2026,
+    "2026-08-09",
     "APAR",
-    "DT STM HLG 893 APAR tidak tersedia",
+    "DT STM HLG 893",
+    "APAR tidak tersedia",
     "STM",
+    "PT STM",
     "SAPROLITE",
-    "Open",
-  ]);
-  sheet.columns = [
-    { width: 3 },
-    { width: 8 },
-    { width: 8 },
-    { width: 10 },
-    { width: 14 },
-    { width: 10 },
-    { width: 34 },
-    { width: 58 },
-    { width: 18 },
-    { width: 22 },
-    { width: 16 },
+    "OPEN",
+    "2026-08-16",
+    "REQUIRED",
+    "",
+    "",
+    "WEB",
   ];
-  sheet.getRow(1).eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: "FF176447" },
-    };
-  });
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Response(buffer as ArrayBuffer, {
+  const csv =
+    "\uFEFF" +
+    [CSV_COLUMNS.join(","), sample.map(escapeCsv).join(",")].join("\r\n");
+  return new Response(csv, {
     headers: {
-      "Content-Type":
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition":
-        'attachment; filename="SISOBER-Batch-Import-Template.xlsx"',
+        'attachment; filename="SISOBER-Import-Template.csv"',
       "Cache-Control": "no-store",
     },
   });
+}
+function escapeCsv(value: unknown) {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

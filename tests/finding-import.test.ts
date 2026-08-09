@@ -1,52 +1,16 @@
 import { describe, expect, it } from "vitest";
-import * as XLSX from "xlsx";
-import { parseFindingWorkbook } from "@/lib/finding-import";
-
-describe("batch finding workbook", () => {
-  it("reads the SISOBER SUMMARY layout and reports in-file duplicates", () => {
-    const workbook = XLSX.utils.book_new();
-    const header = [
-      null,
-      "NO",
-      "NO.",
-      "DATE",
-      "MONTH",
-      "YEARS",
-      "FINDING NEGATIF CATEGORY",
-      "DETAILED DESCRIPTION",
-      "COMPANY NAME",
-      "SECTION HAULING",
-      "KETERANGAN",
-    ];
-    const row = [
-      null,
-      1,
-      1,
-      9,
-      "AGUSTUS",
-      2026,
-      "APAR",
-      "DT STM HLG 893 APAR tidak tersedia",
-      "stm",
-      "saprolite",
-      "Open",
-    ];
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.aoa_to_sheet([header, row, row]),
-      "SUMMARY",
-    );
-    const bytes = XLSX.write(workbook, {
-      type: "array",
-      bookType: "xlsx",
-    }) as ArrayBuffer;
-    const parsed = parseFindingWorkbook(bytes);
-    expect(parsed.rows[0]).toMatchObject({
-      date: "2026-08-09",
-      company: "STM",
-      section: "SAPROLITE",
+import { fingerprint, parseFindingCsv } from "@/lib/finding-import";
+describe("CSV round trip", () => {
+  it("parses the operational schema and produces stable content fingerprints", () => {
+    const csv =
+      "SISOBER_ID,DATE,CATEGORY,UNIT_NUMBER,REMARKS,CONTRACTOR_CODE,CONTRACTOR_NAME,SECTION,STATUS,TARGET_DATE,EVIDENCE_REQUIREMENT,CREATED_AT,CLOSED_AT,SOURCE\r\nSIS-2026-0001,2026-08-09,APAR,DT STM HLG 893,APAR tidak tersedia,STM,PT STM,SAPROLITE,OPEN,2026-08-16,REQUIRED,,,WEB";
+    const bytes = new TextEncoder().encode(csv).buffer;
+    const row = parseFindingCsv(bytes).rows[0];
+    expect(row).toMatchObject({
+      sisoberId: "SIS-2026-0001",
+      contractorCode: "STM",
       status: "OPEN",
     });
-    expect(parsed.possibleDuplicates).toEqual([3]);
+    expect(fingerprint(row)).toContain("dt stm hlg 893");
   });
 });
