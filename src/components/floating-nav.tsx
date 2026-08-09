@@ -26,42 +26,75 @@ const items = [
 
 export function FloatingNav({ role }: { role: string }) {
   const pathname = usePathname();
+
   const visible = items.filter(([href]) => {
-    if (href.startsWith("/admin/")) return role === "SUPER_ADMIN";
-    if (href === "/verification")
+    if (href.startsWith("/admin/")) {
+      return role === "SUPER_ADMIN";
+    }
+
+    if (href === "/verification") {
       return ["VERIFIER", "SUPER_ADMIN"].includes(role);
+    }
+
     return true;
   });
+
   const active = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+    href === "/dashboard"
+      ? pathname === href
+      : pathname.startsWith(href);
+
+  const mobileItems = visible.filter(
+    ([href]) =>
+      !href.startsWith("/admin/")
+  );
 
   return (
     <>
-      <nav aria-label="Navigasi utama" className="floating-nav hidden lg:flex">
-        {visible.map(([href, label, Icon]) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active(href) ? "page" : undefined}
-            className={active(href) ? "is-active" : ""}
-          >
-            <Icon size={15} strokeWidth={2.4} />
-            <span>{label}</span>
-          </Link>
-        ))}
+      <nav
+        aria-label="Navigasi utama"
+        className="floating-nav hidden lg:flex"
+      >
+        {visible.map(([href, label, Icon]) => {
+          const isActive = active(href);
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive ? "page" : undefined}
+              className={isActive ? "is-active" : ""}
+            >
+              <Icon size={15} strokeWidth={2.4} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
-      <nav aria-label="Navigasi seluler" className="mobile-dock lg:hidden">
-        {visible.map(([href, label, Icon]) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active(href) ? "page" : undefined}
-            className={active(href) ? "is-active" : ""}
-          >
-            <Icon size={18} strokeWidth={2.3} />
-            <span>{label}</span>
-          </Link>
-        ))}
+
+     <nav
+        aria-label="Navigasi seluler"
+        className="mobile-dock lg:hidden"
+      >
+        {mobileItems.slice(0, 5).map(([href, label, Icon]) => {
+          const isActive = active(href);
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive ? "page" : undefined}
+              className={isActive ? "is-active" : ""}
+            >
+              <Icon
+                size={18}
+                strokeWidth={isActive ? 2.5 : 2.3}
+              />
+
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </>
   );
