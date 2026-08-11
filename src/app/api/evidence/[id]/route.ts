@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/supabase/server";
+import { createServiceClient, requireUser } from "@/lib/supabase/server";
 import { driveStorage } from "@/lib/storage";
 import { Readable } from "node:stream";
 export async function GET(
@@ -17,7 +17,9 @@ export async function GET(
       .eq("upload_status", "UPLOADED")
       .single();
   if (!e) return new Response("Not found", { status: 404 });
-  const storage = driveStorage(),
+  const storage = driveStorage(
+      e.storage_provider || process.env.DRIVE_STORAGE_ADAPTER,
+    ),
     download = new URL(req.url).searchParams.get("download") === "1",
     key = e.storage_object_key || e.google_drive_file_id;
   if (!key) return new Response("Not found", { status: 404 });
@@ -88,7 +90,10 @@ export async function DELETE(
       { status: 502 },
     );
   }
-  const removed = await ctx.db.from("closure_evidence").delete().eq("id", id);
+  const removed = await createServiceClient()
+    .from("closure_evidence")
+    .delete()
+    .eq("id", id);
   if (removed.error)
     return Response.json({ error: removed.error.message }, { status: 500 });
   return Response.json({ ok: true });
