@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Download, RefreshCw, Search } from "lucide-react";
 import { requireUserOrRedirect as requireUser } from "@/lib/supabase/server";
 type Params = {
   q?: string;
@@ -8,6 +8,8 @@ type Params = {
   company?: string;
   category?: string;
   section?: string;
+  from?: string;
+  to?: string;
   page?: string;
 };
 export default async function Findings({
@@ -63,6 +65,8 @@ export default async function Findings({
   if (p.company) query = query.eq("company_id", p.company);
   if (p.category) query = query.eq("category_id", p.category);
   if (p.section) query = query.eq("section_id", p.section);
+  if (p.from) query = query.gte("finding_date", p.from);
+  if (p.to) query = query.lte("finding_date", p.to);
   if (p.q) {
     const safe = p.q.replace(/[%(),]/g, "").trim();
     if (safe)
@@ -79,6 +83,8 @@ export default async function Findings({
       string,
     ][],
   );
+  const exportParams = new URLSearchParams(preserved);
+  exportParams.delete("page");
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -92,15 +98,25 @@ export default async function Findings({
             {total} temuan ditemukan · akses dibatasi otomatis oleh RLS.
           </p>
         </div>
-        {["VERIFIER", "SUPER_ADMIN"].includes(ctx!.profile.role) && (
-          <Link className="btn" href="/findings/new">
-            Buat temuan
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {ctx!.profile.role === "SUPER_ADMIN" && (
+            <a
+              className="btn btn-secondary"
+              href={`/api/export/findings.csv?${exportParams.toString()}`}
+            >
+              <Download size={16} /> Export hasil filter
+            </a>
+          )}
+          {["VERIFIER", "SUPER_ADMIN"].includes(ctx!.profile.role) && (
+            <Link className="btn" href="/findings/new">
+              Buat temuan
+            </Link>
+          )}
+        </div>
       </div>
       <form
         method="get"
-        className="panel mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6"
+        className="panel mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-8"
       >
         <label className="text-xs font-bold lg:col-span-2">
           Cari nomor, unit, atau deskripsi
@@ -116,6 +132,24 @@ export default async function Findings({
               placeholder="Contoh: SIS-2026 atau SCMHLG"
             />
           </div>
+        </label>
+        <label className="text-xs font-bold">
+          Dari tanggal
+          <input
+            className="field mt-1"
+            type="date"
+            name="from"
+            defaultValue={p.from}
+          />
+        </label>
+        <label className="text-xs font-bold">
+          Sampai tanggal
+          <input
+            className="field mt-1"
+            type="date"
+            name="to"
+            defaultValue={p.to}
+          />
         </label>
         <label className="text-xs font-bold">
           Tampilan
@@ -191,7 +225,9 @@ export default async function Findings({
             ))}
           </select>
         </label>
-        <button className="btn self-end">Tarik data</button>
+        <button className="btn self-end">
+          <RefreshCw size={16} /> Refresh source
+        </button>
         <Link className="btn btn-secondary self-end" href="/findings">
           Reset
         </Link>

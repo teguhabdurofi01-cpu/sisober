@@ -76,6 +76,17 @@ export default async function Dashboard({
   const params = await searchParams;
   const isContractor = ctx.profile.role === "CONTRACTOR";
   const isAdmin = ctx.profile.role === "SUPER_ADMIN";
+  const monthStart = params.month ? `${params.month}-01` : params.from;
+  const monthEnd = params.month
+    ? new Date(`${params.month}-01T00:00:00Z`).toISOString().slice(0, 8) +
+      String(
+        new Date(
+          Number(params.month.slice(0, 4)),
+          Number(params.month.slice(5, 7)),
+          0,
+        ).getDate(),
+      ).padStart(2, "0")
+    : params.to;
   const [companyResult, { data: categories }, { data: sections }] =
     await Promise.all([
       isContractor
@@ -107,8 +118,8 @@ export default async function Dashboard({
       "id,finding_number,finding_date,target_date,detailed_description,current_status,closed_at,company_id,category_id,section_id,unit_number,companies(name,code),categories(name,category_group),sections(name)",
     )
     .order("finding_date", { ascending: false });
-  if (params.from) query = query.gte("finding_date", params.from);
-  if (params.to) query = query.lte("finding_date", params.to);
+  if (monthStart) query = query.gte("finding_date", monthStart);
+  if (monthEnd) query = query.lte("finding_date", monthEnd);
   if (params.company) query = query.eq("company_id", params.company);
   if (params.category) query = query.eq("category_id", params.category);
   if (params.section) query = query.eq("section_id", params.section);
@@ -194,12 +205,19 @@ export default async function Dashboard({
     acc[name].closed += item.current_status === "CLOSED" ? 1 : 0;
     return acc;
   }, {});
-  const companyRate = Object.entries(companyGroups)
-    .map(([name, value]) => ({
-      name,
-      value: Math.round((value.closed / value.total) * 100),
-    }))
-    .sort((a, b) => b.value - a.value);
+  const companyRate = (companies ?? [])
+    .map((company: any) => {
+      const value = companyGroups[company.code] ?? { total: 0, closed: 0 };
+      return {
+        name: company.code,
+        value: value.total ? Math.round((value.closed / value.total) * 100) : 0,
+        total: value.total,
+        closed: value.closed,
+      };
+    })
+    .sort(
+      (a: any, b: any) => b.value - a.value || a.name.localeCompare(b.name),
+    );
   const aging = [
     { name: "0–3 hari", value: 0 },
     { name: "4–7 hari", value: 0 },
@@ -213,6 +231,7 @@ export default async function Dashboard({
   const activeFilters = [
     params.from,
     params.to,
+    params.month,
     params.company,
     params.category,
     params.section,
@@ -314,12 +333,26 @@ export default async function Dashboard({
           </summary>
           <form method="get">
             <label>
+              Bulan cepat
+              <input type="month" name="month" defaultValue={params.month} />
+            </label>
+            <label>
               Dari
-              <input type="date" name="from" defaultValue={params.from} />
+              <input
+                type="date"
+                name="from"
+                defaultValue={params.from}
+                disabled={Boolean(params.month)}
+              />
             </label>
             <label>
               Sampai
-              <input type="date" name="to" defaultValue={params.to} />
+              <input
+                type="date"
+                name="to"
+                defaultValue={params.to}
+                disabled={Boolean(params.month)}
+              />
             </label>
             <label>
               Kontraktor

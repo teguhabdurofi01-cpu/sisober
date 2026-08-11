@@ -25,6 +25,8 @@ export async function GET(request: Request) {
     query = query.eq("category_id", params.get("category")!);
   if (params.get("section"))
     query = query.eq("section_id", params.get("section")!);
+  if (params.get("view") === "outstanding")
+    query = query.neq("current_status", "CLOSED");
   if (params.get("q")) {
     const safe = params
       .get("q")!

@@ -75,12 +75,19 @@ export default async function New() {
           <input name="target_date" type="date" className="field mt-1" />
         </label>
         <label className="text-sm font-bold">
-          Bukti
-          <select name="evidence_requirement" className="field mt-1">
-            <option>REQUIRED</option>
-            <option>OPTIONAL</option>
-            <option>NONE</option>
-          </select>
+          Bukti tindak lanjut
+          <input
+            className="field mt-1 bg-slate-100 font-bold"
+            value="WAJIB (REQUIRED)"
+            readOnly
+            aria-describedby="evidence-help"
+          />
+          <span
+            id="evidence-help"
+            className="mt-1 block text-xs font-normal text-[var(--muted)]"
+          >
+            Kontraktor wajib mengunggah bukti sebelum mengirim penutupan.
+          </span>
         </label>
         <label className="text-sm font-bold sm:col-span-2">
           Keterangan singkat

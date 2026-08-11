@@ -81,7 +81,7 @@ export async function createFinding(form: FormData) {
       unit_number: String(form.get("unit_number") || "") || null,
       location: String(form.get("location") || "") || null,
       target_date: String(form.get("target_date") || "") || null,
-      evidence_requirement: String(form.get("evidence_requirement")),
+      evidence_requirement: "REQUIRED",
       created_by: ctx.user.id,
     })
     .select("id")
