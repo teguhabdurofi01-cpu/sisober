@@ -1,12 +1,11 @@
-
 "use client";
 
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import {
-  LineChart,
-  Line,
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -52,6 +51,7 @@ type Props = {
   monthly: MonthlyPoint[];
   repeatUnits: RepeatUnit[];
 };
+
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -121,10 +121,6 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
-  // ----------------------------------------------------------
-  // MONTHLY TOTALS
-  // ----------------------------------------------------------
-
   const monthlyOpen = monthly.reduce(
     (sum, point) => sum + point.open,
     0
@@ -136,45 +132,45 @@ export function PrimaryDashboardCharts({
   );
 
   // ----------------------------------------------------------
-  // CHART DATA PROCESSING
+  // Chart Data Processing
   // ----------------------------------------------------------
 
-const chartData = useMemo(() => {
-  return monthly.flatMap((item, index) => [
-    {
-      x: index * 2,
-      month: item.name,
-      status: "Close",
-      value: item.closed,
-    },
-    {
-      x: index * 2 + 1,
-      month: item.name,
-      status: "Open",
-      value: item.open,
-    },
-  ]);
+  const chartData = useMemo(() => {
+  return monthly.map((item) => {
+    const isZeroOpen = item.open === 0;
+
+    // Jarak garis sekitar 1% dari nilai Close
+    const tightGap = Math.max(
+      1,
+      item.closed * 0.01
+    );
+
+    const visualOpenPos = isZeroOpen
+      ? null
+      : item.closed > 0
+        ? item.closed - tightGap
+        : null;
+
+    return {
+      ...item,
+      isZeroOpen,
+      visualOpenPos,
+    };
+  });
 }, [monthly]);
 
-const monthTicks = monthly.map(
-  (_, index) => index * 2 + 0.5
-);
-
   // ----------------------------------------------------------
-  // CUSTOM CLOSED DOT
+  // Custom Closed Dot
   // ----------------------------------------------------------
 
-  const renderClosedDot: SvgDotRenderer = (props) => {
+  const renderClosedDot = (props: any) => {
     const { cx, cy, payload } = props;
 
-    if (cx == null || cy == null) {
-      return <g />;
-    }
+    if (cx == null || cy == null) return null;
 
-    // Special marker when Open = 0
-    if (payload?.isZeroOpen) {
+    if (payload.isZeroOpen) {
       return (
-        <g>
+        <g key={`dot-merged-${payload.name}`}>
           <circle
             cx={cx}
             cy={cy}
@@ -195,9 +191,9 @@ const monthTicks = monthly.map(
       );
     }
 
-    // Normal closed marker
     return (
       <circle
+        key={`dot-closed-${payload.name}`}
         cx={cx}
         cy={cy}
         r={3.5}
@@ -209,22 +205,22 @@ const monthTicks = monthly.map(
   };
 
   // ----------------------------------------------------------
-  // CUSTOM OPEN DOT + ORIGINAL VALUE LABEL
+  // Custom Open Dot + Original Value Label
   // ----------------------------------------------------------
 
-  const renderOpenDotWithLabel: SvgDotRenderer = (props) => {
+  const renderOpenDotWithLabel = (props: any) => {
     const { cx, cy, payload } = props;
 
     if (
       cx == null ||
       cy == null ||
-      payload?.isZeroOpen
+      payload.isZeroOpen
     ) {
-      return <g />;
+      return null;
     }
 
     return (
-      <g>
+      <g key={`dot-open-${payload.name}`}>
         <circle
           cx={cx}
           cy={cy}
@@ -259,16 +255,7 @@ const monthTicks = monthly.map(
   };
 
   // ----------------------------------------------------------
-  // REPEATED UNIT PROCESSING
-  // ----------------------------------------------------------
-
-  const maxOutstanding = Math.max(
-    1,
-    ...repeatUnits.map((unit) => unit.outstanding)
-  );
-
-  // ----------------------------------------------------------
-  // RENDER
+  // Render
   // ----------------------------------------------------------
 
   return (
@@ -280,140 +267,187 @@ const monthTicks = monthly.map(
         note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
-        
+        <div className="h-[310px] lg:h-[340px]">
+          {chartData.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={chartData}
+                margin={{
+                  left: -18,
+                  right: 14,
+                  top: 16,
+                  bottom: 8,
+                }}
+              >
+                <defs>
+                  <linearGradient
+                    id="gradOpen"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor="#f47a20"
+                      stopOpacity={0.2}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="#f47a20"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
 
-<div className="h-[310px] lg:h-[340px]">
-  {chartData.length > 0 ? (
-    <ResponsiveContainer width="100%" height="100%">
-      
-<LineChart
-  data={chartData}
-  margin={{
-    left: -18,
-    right: 14,
-    top: 20,
-    bottom: 8,
-  }}
->
-  <CartesianGrid
-    stroke="#e6ece9"
-    strokeDasharray="4 4"
-    vertical={false}
-  />
+                  <linearGradient
+                    id="gradClosed"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor="#36835a"
+                      stopOpacity={0.2}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="#36835a"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
 
-  <XAxis
-    type="number"
-    dataKey="x"
-    domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
-    ticks={monthTicks}
-    tickFormatter={(value) => {
-      const index = Math.floor(value / 2);
-      return monthly[index]?.name ?? "";
-    }}
-    tick={{
-      fill: "#6f7e79",
-      fontSize: 11,
-    }}
-    axisLine={false}
-    tickLine={false}
-    dy={8}
-  />
+                <CartesianGrid
+                  stroke="#e6ece9"
+                  strokeDasharray="4 4"
+                  vertical={false}
+                />
 
-  <YAxis
-    tick={{
-      fill: "#6f7e79",
-      fontSize: 11,
-    }}
-    axisLine={false}
-    tickLine={false}
-    allowDecimals={false}
-  />
+                <XAxis
+                  dataKey="name"
+                  tick={{
+                    fill: "#6f7e79",
+                    fontSize: 11,
+                    fontWeight: 500,
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                  dy={8}
+                />
 
-  <Tooltip
-    contentStyle={tooltipStyle}
-    labelFormatter={(_, payload) => {
-      const point = payload?.[0]?.payload;
+                <YAxis
+                  tick={{
+                    fill: "#6f7e79",
+                    fontSize: 11,
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
 
-      return point
-        ? `${point.month} - ${point.status}`
-        : "";
-    }}
-    formatter={(value, _, item) => [
-      value,
-      item.payload.status,
-    ]}
-  />
+                <Tooltip
+                  cursor={{
+                    stroke: "#cbd5e1",
+                    strokeWidth: 1,
+                    strokeDasharray: "4 4",
+                  }}
+                  contentStyle={{
+                    ...tooltipStyle,
+                    borderRadius: 10,
+                    border: "1px solid #e2e8f0",
+                    boxShadow:
+                      "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
+                    padding: "10px 14px",
+                  }}
+                  formatter={(
+                    value: any,
+                    name: string,
+                    item: any
+                  ) => {
+                    if (name === "Open") {
+                      return [
+                        item.payload.open,
+                        "Status Open",
+                      ];
+                    }
 
-  <Line
-    type="linear"
-    dataKey="value"
-    name="Temuan"
-    stroke="#36835a"
-    strokeWidth={2.5}
-    dot={(props: any) => {
-      const { cx, cy, payload } = props;
+                    return [
+                      item.payload.closed,
+                      "Close",
+                    ];
+                  }}
+                  itemStyle={{
+                    color: "#17231f",
+                    fontWeight: 600,
+                    fontSize: 12,
+                  }}
+                  labelStyle={{
+                    color: "#6f7e79",
+                    marginBottom: 4,
+                    fontSize: 11,
+                  }}
+                />
 
-      if (cx == null || cy == null) {
-        return <g />;
-      }
+                {/* GREEN AREA - CLOSED */}
 
-      const isOpen = payload.status === "Open";
+                <Area
+                  type="monotone"
+                  dataKey="closed"
+                  name="Close"
+                  stroke="#36835a"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#gradClosed)"
+                  dot={renderClosedDot}
+                  activeDot={{
+                    r: 6,
+                    fill: "#36835a",
+                    stroke: "#ffffff",
+                    strokeWidth: 2,
+                  }}
+                />
 
-      return (
-        <g>
-          <circle
-            cx={cx}
-            cy={cy}
-            r={4.5}
-            fill={isOpen ? "#f47a20" : "#36835a"}
-            stroke="#ffffff"
-            strokeWidth={1.5}
-          />
+                {/* ORANGE AREA - OPEN */}
 
-          <text
-            x={cx}
-            y={cy + (isOpen ? 17 : -10)}
-            textAnchor="middle"
-            fill={isOpen ? "#d95d0b" : "#36835a"}
-            fontSize={10}
-            fontWeight={700}
-          >
-            {payload.value}
-          </text>
-        </g>
-      );
-    }}
-    activeDot={{
-      r: 6,
-      fill: "#f47a20",
-      stroke: "#ffffff",
-      strokeWidth: 2,
-    }}
-    isAnimationActive={false}
-  />
-</LineChart>
-
-    </ResponsiveContainer>
-  ) : (
-    <Empty />
-  )}
-</div>
-
-
+                <Area
+                  type="monotone"
+                  dataKey="visualOpenPos"
+                  name="Open"
+                  stroke="#f47a20"
+                  strokeWidth={2.5}
+                  connectNulls={false}
+                  fillOpacity={1}
+                  fill="url(#gradOpen)"
+                  dot={renderOpenDotWithLabel}
+                  activeDot={{
+                    r: 6,
+                    fill: "#f47a20",
+                    stroke: "#ffffff",
+                    strokeWidth: 2,
+                  }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <Empty />
+          )}
+        </div>
 
         {/* CHART LEGEND */}
 
         <div className="chart-key">
-  <span>
-    <i className="bg-[#f47a20]" />
-    Status Open <b>{monthlyOpen}</b>
-  </span>
+          <span>
+            <i className="bg-[#f47a20]" />
+            Status Open <b>{monthlyOpen}</b>
+          </span>
 
-  <span>
-    <i className="bg-[#36835a]" />
-    Close <b>{monthlyClosed}</b>
-  </span>
-</div>
+          <span>
+            <i className="bg-[#36835a]" />
+            Close <b>{monthlyClosed}</b>
+          </span>
+        </div>
       </Panel>
 
       {/* REPEATED UNITS */}
@@ -429,41 +463,52 @@ const monthTicks = monthly.map(
         </div>
 
         <div className="repeat-list">
-          {repeatUnits.slice(0, 8).map((item, index) => (
-            <div
-              className="repeat-row"
-              key={`${item.name}-${item.company}`}
-            >
-              <span className="repeat-rank">
-                {String(index + 1).padStart(2, "0")}
-              </span>
+          {repeatUnits.slice(0, 8).map((item, index) => {
+            const maxOutstanding = Math.max(
+              1,
+              ...repeatUnits.map(
+                (unit) => unit.outstanding
+              )
+            );
 
-              <div className="min-w-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <b className="truncate">
-                    {item.name}
-                  </b>
+            return (
+              <div
+                className="repeat-row"
+                key={`${item.name}-${item.company}`}
+              >
+                <span className="repeat-rank">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-                  <strong>{item.outstanding}</strong>
-                </div>
+                <div className="min-w-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <b className="truncate">
+                      {item.name}
+                    </b>
 
-                <p>
-                  {item.company} · terakhir {item.last}
-                </p>
+                    <strong>{item.outstanding}</strong>
+                  </div>
 
-                <div className="repeat-track">
-                  <i
-                    style={{
-                      width: `${Math.max(
-                        8,
-                        (item.outstanding / maxOutstanding) * 100
-                      )}%`,
-                    }}
-                  />
+                  <p>
+                    {item.company} · terakhir {item.last}
+                  </p>
+
+                  <div className="repeat-track">
+                    <i
+                      style={{
+                        width: `${Math.max(
+                          8,
+                          (item.outstanding /
+                            maxOutstanding) *
+                            100
+                        )}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
 
           {!repeatUnits.length && <Empty />}
         </div>
@@ -485,9 +530,7 @@ function HorizontalBars({
   color?: string;
   suffix?: string;
 }) {
-  if (!data.length) {
-    return <Empty />;
-  }
+  if (!data.length) return <Empty />;
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -575,6 +618,7 @@ export function SupportingDashboardCharts({
 
   return (
     <section className="command-support-grid">
+
       {/* AGING OUTSTANDING */}
 
       <Panel
@@ -689,6 +733,7 @@ export function SupportingDashboardCharts({
           />
         </div>
       </Panel>
+
     </section>
   );
 }
