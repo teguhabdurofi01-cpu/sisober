@@ -1,5 +1,4 @@
 "use client";
-import React, { useMemo } from "react";
 
 import {
   Line,
@@ -80,7 +79,7 @@ const renderClosedDot = (props: any) => {
       </g>
     );
   }
-  return (
+   return (
     <circle
       key={`dot-closed-${payload.name}`}
       cx={cx}
@@ -91,6 +90,7 @@ const renderClosedDot = (props: any) => {
       strokeWidth={2}
     />
   );
+};
   
 function Panel({
   title,
