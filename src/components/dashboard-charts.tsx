@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  Bar,
-  BarChart,
+  Line,
+  LineChart,
   CartesianGrid,
   Cell,
   Pie,
@@ -94,7 +94,7 @@ export function PrimaryDashboardCharts({
         <div className="h-[310px] lg:h-[340px]">
           {monthly.length ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
+              <LineChart
                 data={monthly}
                 margin={{ left: -18, right: 8, top: 14, bottom: 4 }}
               >
@@ -119,7 +119,7 @@ export function PrimaryDashboardCharts({
                   contentStyle={tooltipStyle}
                   itemStyle={{ color: "#17231f" }}
                 />
-                <Bar
+                <Line
                   dataKey="open"
                   name="Open"
                   fill="#df6b22"
@@ -133,7 +133,7 @@ export function PrimaryDashboardCharts({
                   radius={[3, 3, 0, 0]}
                   maxBarSize={22}
                 />
-              </BarChart>
+              </LineChart>
             </ResponsiveContainer>
           ) : (
             <Empty />
@@ -142,11 +142,11 @@ export function PrimaryDashboardCharts({
         <div className="chart-key">
           <span>
             <i className="bg-[#f47a20]" />
-            Masih terbuka <b>{monthlyOpen}</b>
+            Status Open <b>{monthlyOpen}</b>
           </span>
           <span>
             <i className="bg-[#65b96f]" />
-            Sudah ditutup <b>{monthlyClosed}</b>
+            Close <b>{monthlyClosed}</b>
           </span>
         </div>
       </Panel>
