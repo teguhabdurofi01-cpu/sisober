@@ -3,6 +3,8 @@
 import {
   Line,
   LineChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   Cell,
   Pie,
@@ -124,14 +126,14 @@ export function PrimaryDashboardCharts({
                   name="Open"
                   fill="#df6b22"
                   radius={[3, 3, 0, 0]}
-                  maxBarSize={22}
+                  maxLineSize={22}
                 />
-                <Bar
+                <Line
                   dataKey="closed"
                   name="Close"
                   fill="#36835a"
                   radius={[3, 3, 0, 0]}
-                  maxBarSize={22}
+                  maxLineSize={22}
                 />
               </LineChart>
             </ResponsiveContainer>
