@@ -390,24 +390,24 @@ export function PrimaryDashboardCharts({
                   }}
                 />
 
-                {/* GREEN AREA - CLOSED */}
+                
+<Area
+  type="monotone"
+  dataKey="closed"
+  name="Close"
+  stroke="#36835a"
+  strokeWidth={2.8}
+  fill="url(#gradClosed)"
+  fillOpacity={1}
+  dot={renderClosedDot}
+  activeDot={{
+    r: 6,
+    fill: "#36835a",
+    stroke: "#ffffff",
+    strokeWidth: 2,
+  }}
+/>
 
-                <Area
-                  type="monotone"
-                  dataKey="closed"
-                  name="Close"
-                  stroke="#36835a"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#gradClosed)"
-                  dot={renderClosedDot}
-                  activeDot={{
-                    r: 6,
-                    fill: "#36835a",
-                    stroke: "#ffffff",
-                    strokeWidth: 2,
-                  }}
-                />
 
                 {/* ORANGE AREA - OPEN */}
 
