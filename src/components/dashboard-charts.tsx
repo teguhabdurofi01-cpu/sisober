@@ -145,19 +145,19 @@ export function PrimaryDashboardCharts({
     );
 
     const tightGap = Math.max(
-      3,
-      Math.round(maxVal * 0.03)
-    );
+  0.5,
+  maxVal * 0.005
+);
 
     return monthly.map((item) => {
       const isZeroOpen = item.open === 0;
 
       const visualOpenPos = isZeroOpen
-        ? null
-        : Math.max(
-            1,
-            item.closed - (tightGap + item.open * 0.2)
-          );
+  ? null
+  : Math.max(
+      0,
+      item.closed - (tightGap + item.open * 0.03)
+    );
 
       return {
         ...item,
