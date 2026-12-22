@@ -87,7 +87,7 @@ export function PrimaryDashboardCharts({
   return (
     <>
       <Panel
-        
+        title="a"
         note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
