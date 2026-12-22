@@ -87,7 +87,7 @@ export function PrimaryDashboardCharts({
   return (
     <>
       <Panel
-        title="Terbuka vs ditutup"
+        title="Open vs Close"
         note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
@@ -121,14 +121,14 @@ export function PrimaryDashboardCharts({
                 />
                 <Bar
                   dataKey="open"
-                  name="Masih terbuka"
+                  name="Open"
                   fill="#df6b22"
                   radius={[3, 3, 0, 0]}
                   maxBarSize={22}
                 />
                 <Bar
                   dataKey="closed"
-                  name="Sudah ditutup"
+                  name="Close"
                   fill="#36835a"
                   radius={[3, 3, 0, 0]}
                   maxBarSize={22}
