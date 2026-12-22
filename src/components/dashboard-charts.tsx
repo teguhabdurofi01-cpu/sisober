@@ -189,208 +189,304 @@ export function PrimaryDashboardCharts({
       >
 
         
-<div className="h-[310px] lg:h-[340px] relative">
-  {chartData.length > 0 ? (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart
-        data={chartData}
-        margin={{
-          left: -18,
-          right: 18,
-          top: 28,
-          bottom: 10,
-        }}
-      >
-        <defs>
-          <linearGradient
-            id="openCloseGradient"
-            x1="0"
-            y1="0"
-            x2="1"
-            y2="0"
-          >
-            <stop offset="0%" stopColor="#36835a" />
-            <stop offset="50%" stopColor="#72b78a" />
-            <stop offset="100%" stopColor="#36835a" />
-          </linearGradient>
-        </defs>
 
-        <CartesianGrid
-          stroke="#94a39c"
-          strokeOpacity={0.18}
-          strokeDasharray="3 6"
-          vertical={false}
-        />
-
-        <XAxis
-          type="number"
-          dataKey="x"
-          domain={[
-            -0.5,
-            Math.max(0.5, monthly.length * 2 - 0.5),
-          ]}
-          ticks={monthTicks}
-          tickFormatter={(value) => {
-            const index = Math.floor(value / 2);
-            return monthly[index]?.name ?? "";
+<div className="relative">
+  <div className="h-[310px] lg:h-[350px]">
+    {chartData.length > 0 ? (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={chartData}
+          margin={{
+            left: -18,
+            right: 18,
+            top: 28,
+            bottom: 10,
           }}
-          tick={{
-            fill: "#87958f",
-            fontSize: 11,
-            fontWeight: 600,
-          }}
-          axisLine={false}
-          tickLine={false}
-          dy={12}
-        />
+        >
+          <defs>
+            {/* LINE GRADIENT */}
+            <linearGradient
+              id="openCloseGradient"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <stop offset="0%" stopColor="#36b879" />
+              <stop offset="50%" stopColor="#9be7b5" />
+              <stop offset="100%" stopColor="#36b879" />
+            </linearGradient>
 
-        <YAxis
-          tick={{
-            fill: "#87958f",
-            fontSize: 10,
-          }}
-          axisLine={false}
-          tickLine={false}
-          allowDecimals={false}
-          width={38}
-        />
+            {/* AREA GRADIENT */}
+            <linearGradient
+              id="openCloseArea"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop
+                offset="0%"
+                stopColor="#36b879"
+                stopOpacity={0.20}
+              />
+              <stop
+                offset="65%"
+                stopColor="#36b879"
+                stopOpacity={0.05}
+              />
+              <stop
+                offset="100%"
+                stopColor="#36b879"
+                stopOpacity={0}
+              />
+            </linearGradient>
+          </defs>
 
-        <Tooltip
-          cursor={{
-            stroke: "#8c9b94",
-            strokeWidth: 1,
-            strokeDasharray: "4 4",
-          }}
-          contentStyle={{
-            background: "#17231f",
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 14,
-            color: "#ffffff",
-            padding: "12px 15px",
-            boxShadow: "0 12px 35px rgba(0,0,0,0.2)",
-          }}
-          labelStyle={{
-            color: "#aabbb1",
-            fontSize: 11,
-            marginBottom: 5,
-          }}
-          labelFormatter={(_, payload) => {
-            const point = payload?.[0]?.payload;
-            return point
-              ? `${point.month} · ${point.status}`
-              : "";
-          }}
-          formatter={(value, _, item) => [
-            value,
-            item.payload.status,
-          ]}
-        />
+          {/* GRID */}
+          <CartesianGrid
+            stroke="#94a39c"
+            strokeOpacity={0.15}
+            strokeDasharray="3 6"
+            vertical={false}
+          />
 
-        {/* SOFT GLOW LINE */}
-        <Line
-          type="linear"
-          dataKey="value"
-          stroke="#36835a"
-          strokeWidth={9}
-          strokeOpacity={0.13}
-          dot={false}
-          activeDot={false}
-          connectNulls
-          isAnimationActive={false}
-        />
+          {/* MONTH AXIS */}
+          <XAxis
+            type="number"
+            dataKey="x"
+            domain={[
+              -0.5,
+              Math.max(0.5, monthly.length * 2 - 0.5),
+            ]}
+            ticks={monthTicks}
+            tickFormatter={(value) => {
+              const index = Math.floor(value / 2);
+              return monthly[index]?.name ?? "";
+            }}
+            tick={{
+              fill: "#87958f",
+              fontSize: 11,
+              fontWeight: 600,
+            }}
+            axisLine={false}
+            tickLine={false}
+            dy={12}
+          />
 
-        {/* MAIN CONTINUOUS LINE */}
-        <Line
-          type="linear"
-          dataKey="value"
-          name="Temuan"
-          stroke="url(#openCloseGradient)"
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          connectNulls
-          dot={(props: any) => {
-            const { cx, cy, payload } = props;
+          {/* VALUE AXIS */}
+          <YAxis
+            tick={{
+              fill: "#87958f",
+              fontSize: 10,
+            }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            width={38}
+          />
 
-            if (cx == null || cy == null) {
-              return <g />;
-            }
+          {/* PREMIUM TOOLTIP */}
+          <Tooltip
+            cursor={{
+              stroke: "#36b879",
+              strokeWidth: 1,
+              strokeDasharray: "4 5",
+              strokeOpacity: 0.55,
+            }}
+            contentStyle={{
+              background: "rgba(19, 32, 27, 0.96)",
+              border: "1px solid rgba(119, 224, 160, 0.22)",
+              borderRadius: 16,
+              color: "#ffffff",
+              padding: "13px 16px",
+              boxShadow: "0 15px 40px rgba(0,0,0,0.24)",
+              backdropFilter: "blur(14px)",
+            }}
+            labelStyle={{
+              color: "#a9c6b5",
+              fontSize: 11,
+              fontWeight: 600,
+              marginBottom: 7,
+            }}
+            itemStyle={{
+              color: "#ffffff",
+              fontSize: 13,
+              fontWeight: 700,
+            }}
+            labelFormatter={(_, payload) => {
+              const point = payload?.[0]?.payload;
 
-            const isOpen = payload.status === "Open";
-            const color = isOpen ? "#f47a20" : "#36835a";
+              return point
+                ? `${point.month} · ${point.status}`
+                : "";
+            }}
+            formatter={(value, _, item) => [
+              value,
+              item.payload.status,
+            ]}
+          />
 
-            return (
-              <g>
-                {/* OUTER GLOW */}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={9}
-                  fill={color}
-                  fillOpacity={0.13}
-                />
+          {/* AREA FILL */}
+          <Area
+            type="linear"
+            dataKey="value"
+            stroke="none"
+            fill="url(#openCloseArea)"
+            connectNulls
+            isAnimationActive={false}
+          />
 
-                {/* WHITE BORDER */}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={5.5}
-                  fill="#ffffff"
-                />
+          {/* OUTER NEON GLOW */}
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke="#36b879"
+            strokeWidth={12}
+            strokeOpacity={0.10}
+            dot={false}
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+          />
 
-                {/* DATA POINT */}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={3.8}
-                  fill={color}
-                />
+          {/* SECONDARY GLOW */}
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke="#36b879"
+            strokeWidth={6}
+            strokeOpacity={0.16}
+            dot={false}
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+          />
 
-                {/* VALUE LABEL */}
-                <text
-                  x={cx}
-                  y={cy + (isOpen ? 23 : -13)}
-                  textAnchor="middle"
-                  fill={color}
-                  fontSize={10}
-                  fontWeight={800}
-                  stroke="#ffffff"
-                  strokeWidth={3}
-                  paintOrder="stroke"
-                >
-                  {payload.value}
-                </text>
-              </g>
-            );
-          }}
-          activeDot={{
-            r: 7,
-            fill: "#f47a20",
-            stroke: "#ffffff",
-            strokeWidth: 3,
-          }}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  ) : (
-    <Empty />
-  )}
+          {/* MAIN CONTINUOUS LINE */}
+          <Line
+            type="linear"
+            dataKey="value"
+            name="Temuan"
+            stroke="url(#openCloseGradient)"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            connectNulls
+            dot={(props: any) => {
+              const { cx, cy, payload } = props;
+
+              if (cx == null || cy == null) {
+                return <g />;
+              }
+
+              const isOpen = payload.status === "Open";
+              const color = isOpen
+                ? "#ff913d"
+                : "#36b879";
+
+              const labelY = cy + (isOpen ? 27 : -17);
+
+              return (
+                <g>
+                  {/* MARKER HALO */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={11}
+                    fill={color}
+                    fillOpacity={0.12}
+                  />
+
+                  {/* OUTER RING */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={6}
+                    fill="#ffffff"
+                    fillOpacity={0.95}
+                  />
+
+                  {/* INNER POINT */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={3.8}
+                    fill={color}
+                  />
+
+                  {/* VALUE BACKGROUND */}
+                  <rect
+                    x={cx - 13}
+                    y={labelY - 10}
+                    width={26}
+                    height={18}
+                    rx={6}
+                    fill="#ffffff"
+                    fillOpacity={0.92}
+                  />
+
+                  {/* VALUE */}
+                  <text
+                    x={cx}
+                    y={labelY + 2}
+                    textAnchor="middle"
+                    fill={color}
+                    fontSize={10}
+                    fontWeight={800}
+                  >
+                    {payload.value}
+                  </text>
+                </g>
+              );
+            }}
+            activeDot={{
+              r: 7,
+              fill: "#ff913d",
+              stroke: "#ffffff",
+              strokeWidth: 3,
+            }}
+            isAnimationActive={true}
+            animationDuration={1100}
+            animationEasing="ease-out"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    ) : (
+      <Empty />
+    )}
+  </div>
 </div>
 
-<div className="chart-key flex flex-wrap items-center gap-5 pt-3">
-  <span className="flex items-center gap-2">
-    <i className="bg-[#f47a20]" />
-    <span className="text-xs">Status Open</span>
-    <b className="text-[#f47a20]">{monthlyOpen}</b>
-  </span>
+{/* PREMIUM LEGEND */}
+<div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+  <div className="flex flex-wrap items-center gap-5">
+    <span className="flex items-center gap-2">
+      <span className="h-2.5 w-2.5 rounded-full bg-[#ff913d] shadow-[0_0_10px_rgba(255,145,61,0.45)]" />
+      <span className="text-xs font-medium text-[#87958f]">
+        Open
+      </span>
+      <b className="text-sm font-bold text-[#f47a20]">
+        {monthlyOpen}
+      </b>
+    </span>
 
-  <span className="flex items-center gap-2">
-    <i className="bg-[#36835a]" />
-    <span className="text-xs">Status Close</span>
-    <b className="text-[#36835a]">{monthlyClosed}</b>
+    <span className="flex items-center gap-2">
+      <span className="h-2.5 w-2.5 rounded-full bg-[#36b879] shadow-[0_0_10px_rgba(54,184,121,0.45)]" />
+      <span className="text-xs font-medium text-[#87958f]">
+        Close
+      </span>
+      <b className="text-sm font-bold text-[#36b879]">
+        {monthlyClosed}
+      </b>
+    </span>
+  </div>
+
+  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#87958f]">
+    Monthly Performance
   </span>
 </div>
+
 
 
       </Panel>
