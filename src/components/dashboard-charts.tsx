@@ -1,4 +1,5 @@
 "use client";
+import React, { useMemo } from "react";
 
 import {
   Line,
@@ -79,6 +80,17 @@ const renderClosedDot = (props: any) => {
       </g>
     );
   }
+  return (
+    <circle
+      key={`dot-closed-${payload.name}`}
+      cx={cx}
+      cy={cy}
+      r={3.5}
+      fill="#ffffff"
+      stroke="#36835a"
+      strokeWidth={2}
+    />
+  );
   
 function Panel({
   title,
@@ -101,15 +113,6 @@ function Panel({
       </header>
       {children}
     </section>
-    <circle
-      key={`dot-closed-${payload.name}`}
-      cx={cx}
-      cy={cy}
-      r={3.5}
-      fill="#ffffff"
-      stroke="#36835a"
-      strokeWidth={2}
-    />
   );
 }
 
