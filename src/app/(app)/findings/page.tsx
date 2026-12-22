@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Download, RefreshCw, Search } from "lucide-react";
 import { requireUserOrRedirect as requireUser } from "@/lib/supabase/server";
+import {parseReportYear,reportYears,statusLabels,yearBounds} from "@/lib/reporting";
 type Params = {
   q?: string;
   view?: string;
@@ -11,6 +12,7 @@ type Params = {
   from?: string;
   to?: string;
   page?: string;
+  year?: string;
 };
 export default async function Findings({
   searchParams,
@@ -22,7 +24,10 @@ export default async function Findings({
     page = Math.max(1, Number(p.page) || 1),
     size = 50,
     from = (page - 1) * size,
-    isContractor = ctx!.profile.role === "CONTRACTOR";
+    isContractor = ctx!.profile.role === "CONTRACTOR",
+    reportYear = parseReportYear(p.year),
+    annual = yearBounds(reportYear),
+    effectiveView = p.view || (isContractor ? "outstanding" : "all");
   const [companyResult, { data: categories }, { data: sections }] =
     await Promise.all([
       isContractor
@@ -60,13 +65,13 @@ export default async function Findings({
     )
     .order("finding_date", { ascending: false })
     .range(from, from + size - 1);
-  if (p.view === "outstanding") query = query.neq("current_status", "CLOSED");
+  if (effectiveView === "outstanding") query = query.neq("current_status", "CLOSED");
   else if (p.status) query = query.eq("current_status", p.status);
   if (p.company) query = query.eq("company_id", p.company);
   if (p.category) query = query.eq("category_id", p.category);
   if (p.section) query = query.eq("section_id", p.section);
-  if (p.from) query = query.gte("finding_date", p.from);
-  if (p.to) query = query.lte("finding_date", p.to);
+  query = query.gte("finding_date", p.from || annual.from);
+  query = query.lte("finding_date", p.to || annual.to);
   if (p.q) {
     const safe = p.q.replace(/[%(),]/g, "").trim();
     if (safe)
@@ -90,12 +95,12 @@ export default async function Findings({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black">
-            {p.view === "outstanding"
+            {effectiveView === "outstanding"
               ? "Outstanding perusahaan saya"
               : "Daftar temuan"}
           </h1>
           <p className="text-sm text-[var(--muted)]">
-            {total} temuan ditemukan · akses dibatasi otomatis oleh RLS.
+            {total} temuan ditemukan untuk tahun {reportYear}.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -118,6 +123,12 @@ export default async function Findings({
         method="get"
         className="panel mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-8"
       >
+        <label className="text-xs font-bold">
+          Tahun
+          <select className="field mt-1" name="year" defaultValue={reportYear}>
+            {reportYears(reportYear).map((year) => <option key={year} value={year}>{year}</option>)}
+          </select>
+        </label>
         <label className="text-xs font-bold lg:col-span-2">
           Cari nomor, unit, atau deskripsi
           <div className="relative mt-1">
@@ -156,7 +167,7 @@ export default async function Findings({
           <select
             className="field mt-1"
             name="view"
-            defaultValue={p.view || "all"}
+            defaultValue={effectiveView}
           >
             <option value="all">Semua temuan</option>
             <option value="outstanding">Outstanding saja</option>
@@ -176,7 +187,7 @@ export default async function Findings({
               "REVISION_REQUIRED",
               "CLOSED",
             ].map((x) => (
-              <option key={x}>{x.replaceAll("_", " ")}</option>
+              <option key={x} value={x}>{statusLabels[x]}</option>
             ))}
           </select>
         </label>
@@ -228,7 +239,7 @@ export default async function Findings({
         <button className="btn self-end">
           <RefreshCw size={16} /> Refresh source
         </button>
-        <Link className="btn btn-secondary self-end" href="/findings">
+        <Link className="btn btn-secondary self-end" href={`/findings?year=${reportYear}${isContractor ? "&view=outstanding" : ""}`}>
           Reset
         </Link>
       </form>
@@ -269,7 +280,7 @@ export default async function Findings({
                 <td>{r.categories?.short_name}</td>
                 <td>{r.sections?.name}</td>
                 <td>{r.target_date || "—"}</td>
-                <td>{r.current_status.replaceAll("_", " ")}</td>
+                <td><span className={`status-badge status-${r.current_status.toLowerCase()}`}>{statusLabels[r.current_status]}</span></td>
                 {isContractor && (
                   <td>
                     {["OPEN", "REVISION_REQUIRED"].includes(

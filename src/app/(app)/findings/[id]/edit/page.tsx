@@ -5,9 +5,6 @@ import { updateFinding } from "@/app/actions";
 import { requireUserOrRedirect } from "@/lib/supabase/server";
 import { SubmitButton } from "@/components/submit-button";
 
-const statuses = ["OPEN", "PENDING_VERIFICATION", "REVISION_REQUIRED", "CLOSED"];
-const evidenceRequirements = ["NONE", "OPTIONAL", "REQUIRED"];
-
 export default async function EditFinding({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const [{ id }, notice] = await Promise.all([params, searchParams]);
   const ctx = await requireUserOrRedirect();
@@ -37,8 +34,7 @@ export default async function EditFinding({ params, searchParams }: { params: Pr
       <label className="text-sm font-bold sm:col-span-2">Keterangan singkat<textarea className="field mt-1 min-h-24" name="detailed_description" required defaultValue={finding.detailed_description} /></label>
       <label className="text-sm font-bold">Lokasi<input className="field mt-1" name="location" defaultValue={finding.location || ""} /></label>
       <label className="text-sm font-bold">Target<input className="field mt-1" type="date" name="target_date" defaultValue={finding.target_date || ""} /></label>
-      <label className="text-sm font-bold">Status<select className="field mt-1" name="current_status" defaultValue={finding.current_status}>{statuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select></label>
-      <label className="text-sm font-bold">Persyaratan bukti<select className="field mt-1" name="evidence_requirement" defaultValue={finding.evidence_requirement}>{evidenceRequirements.map((requirement) => <option key={requirement} value={requirement}>{requirement}</option>)}</select></label>
+      <div className="rounded-xl border border-[var(--line)] bg-slate-50 p-3 text-sm"><b>Status dikelola oleh alur verifikasi</b><p className="mt-1 text-[var(--muted)]">{finding.current_status.replaceAll("_", " ")} · Bukti selalu wajib</p></div>
       <SubmitButton className="btn sm:col-span-2" pendingLabel="Menyimpan perubahan…"><Save size={16} className="mr-2" />Simpan perubahan</SubmitButton>
     </form>
   </>;

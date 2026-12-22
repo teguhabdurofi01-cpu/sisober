@@ -11,6 +11,7 @@ import {
   Settings,
   UserRound,
   Users,
+  Menu,
 } from "lucide-react";
 
 const items = [
@@ -44,10 +45,9 @@ export function FloatingNav({ role }: { role: string }) {
       ? pathname === href
       : pathname.startsWith(href);
 
-  const mobileItems = visible.filter(
-    ([href]) =>
-      !href.startsWith("/admin/")
-  );
+  const mobilePrimary = visible.filter(([href]) =>
+    ["/dashboard", "/findings", "/verification", "/notifications"].includes(href),
+  ).slice(0, 4);
 
   return (
     <>
@@ -63,6 +63,8 @@ export function FloatingNav({ role }: { role: string }) {
               key={href}
               href={href}
               aria-current={isActive ? "page" : undefined}
+              aria-label={label}
+              title={label}
               className={isActive ? "is-active" : ""}
             >
               <Icon size={15} strokeWidth={2.4} />
@@ -76,7 +78,7 @@ export function FloatingNav({ role }: { role: string }) {
         aria-label="Navigasi seluler"
         className="mobile-dock lg:hidden"
       >
-        {mobileItems.slice(0, 5).map(([href, label, Icon]) => {
+        {mobilePrimary.map(([href, label, Icon]) => {
           const isActive = active(href);
 
           return (
@@ -95,6 +97,16 @@ export function FloatingNav({ role }: { role: string }) {
             </Link>
           );
         })}
+        <details className="mobile-more">
+          <summary><Menu size={18}/><span>Lainnya</span></summary>
+          <div className="mobile-more-menu">
+            {visible.filter(([href]) => !mobilePrimary.some(([primary]) => primary === href)).map(([href,label,Icon]) => (
+              <Link key={href} href={href} className={active(href) ? "is-active" : ""}>
+                <Icon size={18}/><span>{label}</span>
+              </Link>
+            ))}
+          </div>
+        </details>
       </nav>
     </>
   );

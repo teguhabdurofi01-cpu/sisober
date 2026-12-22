@@ -21,7 +21,7 @@ export type Point = {
   total?: number;
   closed?: number;
 };
-export type MonthlyPoint = { name: string; open: number; closed: number };
+export type MonthlyPoint = { name: string; created: number; closed: number };
 export type RepeatUnit = {
   name: string;
   company: string;
@@ -83,7 +83,6 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
-  const max = Math.max(1, ...repeatUnits.map((item) => item.total));
   return (
     <>
       <Panel
@@ -121,8 +120,8 @@ export function PrimaryDashboardCharts({
                 />
                 <Line
                   type="monotone"
-                  dataKey="open"
-                  name="Terbuka"
+                  dataKey="created"
+                  name="Temuan dibuat"
                   stroke="#df6b22"
                   strokeWidth={3}
                   dot={{ r: 3, fill: "#df6b22", strokeWidth: 0 }}
@@ -146,7 +145,7 @@ export function PrimaryDashboardCharts({
         <div className="chart-key">
           <span>
             <i className="bg-[#f47a20]" />
-            Terbuka
+            Temuan dibuat
           </span>
           <span>
             <i className="bg-[#65b96f]" />
@@ -180,7 +179,7 @@ export function PrimaryDashboardCharts({
                 <div className="repeat-track">
                   <i
                     style={{
-                      width: `${Math.max(8, (item.total / max) * 100)}%`,
+                      width: `${Math.max(8, (item.outstanding / Math.max(1, ...repeatUnits.map((unit) => unit.outstanding))) * 100)}%`,
                     }}
                   />
                 </div>

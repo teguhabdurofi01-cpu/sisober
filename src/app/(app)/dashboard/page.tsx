@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
-  Download,
   Filter,
   Plus,
   RotateCcw,
@@ -14,6 +13,13 @@ import {
   type RepeatUnit,
 } from "@/components/dashboard-charts";
 import { requireUserOrRedirect as requireUser } from "@/lib/supabase/server";
+import {
+  parseReportYear,
+  reportYears,
+  SITE_TIME_ZONE,
+  statusLabels,
+  yearBounds,
+} from "@/lib/reporting";
 
 type Params = {
   from?: string;
@@ -42,12 +48,6 @@ type Finding = {
   categories: { name: string; category_group: string } | null;
   sections: { name: string } | null;
 };
-const statusLabels: Record<string, string> = {
-  OPEN: "Terbuka",
-  PENDING_VERIFICATION: "Menunggu verifikasi",
-  REVISION_REQUIRED: "Perlu revisi",
-  CLOSED: "Selesai",
-};
 const ageInDays = (date: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 86400000));
 const shortDate = (date: string) =>
@@ -74,9 +74,12 @@ export default async function Dashboard({
   const ctx = await requireUser();
   const db = ctx.db;
   const params = await searchParams;
+  const reportYear = parseReportYear(params.year);
+  const reportRange = yearBounds(reportYear);
   const isContractor = ctx.profile.role === "CONTRACTOR";
-  const isAdmin = ctx.profile.role === "SUPER_ADMIN";
-  const monthStart = params.month ? `${params.month}-01` : params.from;
+  const monthStart = params.month
+    ? `${params.month}-01`
+    : params.from || reportRange.from;
   const monthEnd = params.month
     ? new Date(`${params.month}-01T00:00:00Z`).toISOString().slice(0, 8) +
       String(
@@ -86,7 +89,7 @@ export default async function Dashboard({
           0,
         ).getDate(),
       ).padStart(2, "0")
-    : params.to;
+    : params.to || reportRange.to;
   const [companyResult, { data: categories }, { data: sections }] =
     await Promise.all([
       isContractor
@@ -112,20 +115,32 @@ export default async function Dashboard({
         .filter(Boolean)
         .sort((a: any, b: any) => a.code.localeCompare(b.code))
     : companyResult.data;
-  let query = db
-    .from("findings")
-    .select(
-      "id,finding_number,finding_date,target_date,detailed_description,current_status,closed_at,company_id,category_id,section_id,unit_number,companies(name,code),categories(name,category_group),sections(name)",
-    )
-    .order("finding_date", { ascending: false });
-  if (monthStart) query = query.gte("finding_date", monthStart);
-  if (monthEnd) query = query.lte("finding_date", monthEnd);
-  if (params.company) query = query.eq("company_id", params.company);
-  if (params.category) query = query.eq("category_id", params.category);
-  if (params.section) query = query.eq("section_id", params.section);
-  if (params.status) query = query.eq("current_status", params.status);
-  const { data, error } = await query;
-  const rows = (data ?? []) as unknown as Finding[];
+  const pageSize = 1000;
+  const rows: Finding[] = [];
+  let error: { message: string } | null = null;
+  for (let offset = 0; ; offset += pageSize) {
+    let query = db
+      .from("findings")
+      .select(
+        "id,finding_number,finding_date,target_date,detailed_description,current_status,closed_at,company_id,category_id,section_id,unit_number,companies(name,code),categories(name,category_group),sections(name)",
+      )
+      .order("finding_date", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (monthStart) query = query.gte("finding_date", monthStart);
+    if (monthEnd) query = query.lte("finding_date", monthEnd);
+    if (params.company) query = query.eq("company_id", params.company);
+    if (params.category) query = query.eq("category_id", params.category);
+    if (params.section) query = query.eq("section_id", params.section);
+    if (params.status) query = query.eq("current_status", params.status);
+    const result = await query;
+    if (result.error) {
+      error = result.error;
+      break;
+    }
+    const pageRows = (result.data ?? []) as unknown as Finding[];
+    rows.push(...pageRows);
+    if (pageRows.length < pageSize) break;
+  }
   const active = rows.filter((item) => item.current_status !== "CLOSED");
   const closed = rows.filter((item) => item.current_status === "CLOSED");
   const revision = rows.filter(
@@ -150,27 +165,31 @@ export default async function Dashboard({
             ),
           ) || (a.target_date || "9999").localeCompare(b.target_date || "9999"),
     );
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const closedThisMonth = closed.filter(
-    (item) => item.closed_at?.slice(0, 7) === currentMonth,
+  const closedInYear = closed.filter(
+    (item) => item.closed_at?.startsWith(String(reportYear)),
   ).length;
 
   const monthlyMap = new Map<string, MonthlyPoint>();
+  for (let month = 1; month <= 12; month++) {
+    const key = `${reportYear}-${String(month).padStart(2, "0")}`;
+    monthlyMap.set(key, { name: key, created: 0, closed: 0 });
+  }
   rows.forEach((item) => {
     const key = item.finding_date.slice(0, 7);
-    const point = monthlyMap.get(key) ?? { name: key, open: 0, closed: 0 };
-    point.open += 1;
-    if (item.current_status === "CLOSED") point.closed += 1;
-    monthlyMap.set(key, point);
+    const point = monthlyMap.get(key);
+    if (point) point.created += 1;
+    const closedKey = item.closed_at?.slice(0, 7);
+    if (closedKey && monthlyMap.has(closedKey))
+      monthlyMap.get(closedKey)!.closed += 1;
   });
   const monthly = [...monthlyMap.values()]
     .sort((a, b) => a.name.localeCompare(b.name))
-    .slice(-8)
     .map((item) => ({
       ...item,
       name: new Date(`${item.name}-01`).toLocaleDateString("id-ID", {
         month: "short",
-        year: "2-digit",
+        year: undefined,
+        timeZone: SITE_TIME_ZONE,
       }),
     }));
   const repeatMap = new Map<string, RepeatUnit>();
@@ -229,6 +248,7 @@ export default async function Dashboard({
     aging[age <= 3 ? 0 : age <= 7 ? 1 : age <= 14 ? 2 : 3].value += 1;
   });
   const activeFilters = [
+    params.year,
     params.from,
     params.to,
     params.month,
@@ -240,28 +260,34 @@ export default async function Dashboard({
   const today = new Date();
   const weekday = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
-    timeZone: "Asia/Jakarta",
+    timeZone: SITE_TIME_ZONE,
   }).format(today);
   const fullDate = new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "long",
     year: "numeric",
-    timeZone: "Asia/Jakarta",
+    timeZone: SITE_TIME_ZONE,
   }).format(today);
+  const findingsBase = new URLSearchParams({ year: String(reportYear) });
+  const findingsHref = (extra: Record<string, string>) => {
+    const query = new URLSearchParams(findingsBase);
+    Object.entries(extra).forEach(([key, value]) => query.set(key, value));
+    return `/findings?${query.toString()}`;
+  };
   const metrics = [
     {
       label: "Temuan terbuka",
       value: active.length,
       note: `${overdue.length} melewati target`,
       tone: "orange",
-      href: "/findings?view=outstanding",
+      href: findingsHref({ view: "outstanding" }),
     },
     {
-      label: "Ditutup bulan ini",
-      value: closedThisMonth,
+      label: `Ditutup ${reportYear}`,
+      value: closedInYear,
       note: `${closed.length} selesai seluruhnya`,
       tone: "green",
-      href: "/findings?status=CLOSED",
+      href: findingsHref({ status: "CLOSED" }),
     },
     {
       label: "Overdue",
@@ -270,14 +296,14 @@ export default async function Dashboard({
         ? "perlu tindakan segera"
         : "tidak ada keterlambatan",
       tone: "red",
-      href: "/findings?view=outstanding",
+      href: findingsHref({ view: "outstanding" }),
     },
     {
-      label: "Rejected closure",
+      label: "Penutupan ditolak",
       value: revision.length,
       note: "menunggu perbaikan bukti",
       tone: "amber",
-      href: "/findings?status=REVISION_REQUIRED",
+      href: findingsHref({ status: "REVISION_REQUIRED" }),
     },
   ];
 
@@ -289,7 +315,7 @@ export default async function Dashboard({
           <p>
             {isContractor
               ? `Outstanding untuk ${companies?.map((item: any) => item.code).join(", ") || "kontraktor Anda"}`
-              : "Ringkasan keselamatan unit dan perilaku pengemudi"}
+              : `Ringkasan keselamatan unit dan perilaku pengemudi · ${reportYear}`}
           </p>
           <time className="command-date" dateTime={today.toISOString()}>
             <CalendarDays size={12} />
@@ -297,15 +323,18 @@ export default async function Dashboard({
           </time>
         </div>
         <div className="command-actions">
-          {isAdmin && (
-            <Link className="command-btn secondary" href="/admin/data-transfer">
-              <Download size={15} />
-              Import / Export
-            </Link>
-          )}
+          <form method="get" className="year-switcher">
+            <label htmlFor="dashboard-year">Tahun laporan</label>
+            <select id="dashboard-year" name="year" defaultValue={reportYear}>
+              {reportYears(reportYear).map((year) => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+            <button className="command-btn secondary">Tampilkan</button>
+          </form>
           <Link
             className="command-btn"
-            href={isContractor ? "/findings?view=outstanding" : "/findings/new"}
+            href={isContractor ? findingsHref({ view: "outstanding" }) : "/findings/new"}
           >
             {isContractor ? (
               "Lihat tugas"
@@ -332,6 +361,7 @@ export default async function Dashboard({
             </span>
           </summary>
           <form method="get">
+            <input type="hidden" name="year" value={reportYear} />
             <label>
               Bulan cepat
               <input type="month" name="month" defaultValue={params.month} />
@@ -399,7 +429,7 @@ export default async function Dashboard({
               </select>
             </label>
             <button className="command-btn">Terapkan</button>
-            <Link className="command-reset" href="/dashboard">
+            <Link className="command-reset" href={`/dashboard?year=${reportYear}`}>
               <RotateCcw size={14} />
               Reset
             </Link>
@@ -430,7 +460,7 @@ export default async function Dashboard({
               <h2>Antrian tindak lanjut</h2>
               <p>Outstanding paling mendesak</p>
             </div>
-            <Link href="/findings?view=outstanding">
+            <Link href={findingsHref({ view: "outstanding" })}>
               Lihat semua <ArrowRight size={13} />
             </Link>
           </header>

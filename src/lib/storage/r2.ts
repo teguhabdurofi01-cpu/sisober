@@ -13,6 +13,6 @@ export class R2Storage implements DriveStorageAdapter{
   async remove(key:string){await this.client.send(new DeleteObjectCommand({Bucket:this.bucket,Key:key}));}
   async createDirectUpload(i:DirectUploadInput){return{url:await getSignedUrl(this.client,new PutObjectCommand({Bucket:this.bucket,Key:i.objectKey,ContentType:i.mimeType,ContentLength:i.fileSize}),{expiresIn:900}),headers:{"Content-Type":i.mimeType}};}
   async verifyDirectUpload(key:string){const result=await this.client.send(new HeadObjectCommand({Bucket:this.bucket,Key:key}));return{fileSize:Number(result.ContentLength||0),mimeType:result.ContentType};}
-  async promoteDirectUpload(stagingKey:string,finalKey:string){const source=`${this.bucket}/${stagingKey.split("/").map(encodeURIComponent).join("/")}`;await this.client.send(new CopyObjectCommand({Bucket:this.bucket,Key:finalKey,CopySource:source}));await this.client.send(new DeleteObjectCommand({Bucket:this.bucket,Key:stagingKey}));}
+  async promoteDirectUpload(stagingKey:string,finalKey:string){const source=`${this.bucket}/${stagingKey.split("/").map(encodeURIComponent).join("/")}`;await this.client.send(new CopyObjectCommand({Bucket:this.bucket,Key:finalKey,CopySource:source}));}
   async createDownloadUrl(key:string,filename:string,disposition:"inline"|"attachment"){return getSignedUrl(this.client,new GetObjectCommand({Bucket:this.bucket,Key:key,ResponseContentDisposition:`${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`}),{expiresIn:900});}
 }

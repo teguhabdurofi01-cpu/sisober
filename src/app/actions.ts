@@ -31,17 +31,12 @@ export async function submitClosure(form: FormData) {
   const ctx = await requireUser();
   if (!ctx) redirect("/login");
   const id = String(form.get("submission_id"));
-  const saved = await ctx.db
-    .from("closure_submissions")
-    .update({
-      corrective_action: String(form.get("corrective_action")),
-      completion_date: String(form.get("completion_date")),
-      submitter_note: String(form.get("submitter_note") || ""),
-    })
-    .eq("id", id)
-    .eq("status", "DRAFT");
-  if (saved.error) throw new Error(saved.error.message);
-  const { error } = await ctx.db.rpc("submit_closure", { sid: id });
+  const { error } = await ctx.db.rpc("submit_closure_details", {
+    sid: id,
+    new_corrective_action: String(form.get("corrective_action")),
+    new_completion_date: String(form.get("completion_date")),
+    new_submitter_note: String(form.get("submitter_note") || ""),
+  });
   if (error) throw new Error(error.message);
   revalidatePath("/findings");
   redirect(`/findings/${form.get("finding_id")}`);
@@ -63,31 +58,18 @@ export async function createFinding(form: FormData) {
   if (!ctx) redirect("/login");
   if (!["VERIFIER", "SUPER_ADMIN"].includes(ctx.profile.role))
     redirect("/findings");
-  const date = String(form.get("finding_date"));
-  const { data: number, error: nerr } = await ctx.db.rpc(
-    "next_finding_number",
-    { for_year: Number(date.slice(0, 4)) },
-  );
-  if (nerr) throw new Error(nerr.message);
-  const { data, error } = await ctx.db
-    .from("findings")
-    .insert({
-      finding_number: number,
-      finding_date: date,
-      category_id: String(form.get("category_id")),
-      detailed_description: String(form.get("detailed_description")),
-      company_id: String(form.get("company_id")),
-      section_id: String(form.get("section_id")),
-      unit_number: String(form.get("unit_number") || "") || null,
-      location: String(form.get("location") || "") || null,
-      target_date: String(form.get("target_date") || "") || null,
-      evidence_requirement: "REQUIRED",
-      created_by: ctx.user.id,
-    })
-    .select("id")
-    .single();
+  const { data, error } = await ctx.db.rpc("create_finding", {
+    finding_date: String(form.get("finding_date")),
+    category_id: String(form.get("category_id")),
+    detailed_description: String(form.get("detailed_description")),
+    company_id: String(form.get("company_id")),
+    section_id: String(form.get("section_id")),
+    unit_number: String(form.get("unit_number") || "") || null,
+    location: String(form.get("location") || "") || null,
+    target_date: String(form.get("target_date") || "") || null,
+  });
   if (error) throw new Error(error.message);
-  redirect(`/findings/${data.id}`);
+  redirect(`/findings/${data}`);
 }
 const profileSettingsSchema = z.object({
   full_name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
@@ -435,21 +417,13 @@ export async function markNotificationRead(form: FormData) {
   if (!ctx) redirect("/login");
   const id = z.string().uuid().safeParse(form.get("notification_id"));
   if (!id.success) return;
-  await ctx.db
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("id", id.data)
-    .eq("recipient_user_id", ctx.user.id);
+  await ctx.db.rpc("mark_notification_read", { notification_id: id.data });
   revalidatePath("/notifications");
 }
 export async function markAllNotificationsRead() {
   const ctx = await requireUser();
   if (!ctx) redirect("/login");
-  await ctx.db
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("recipient_user_id", ctx.user.id)
-    .is("read_at", null);
+  await ctx.db.rpc("mark_notification_read", { notification_id: null });
   revalidatePath("/notifications");
 }
 export async function createMasterData(form: FormData) {
@@ -499,19 +473,20 @@ export async function createMasterData(form: FormData) {
           "LEGAL_PROCEDURE",
           "OTHER",
         ]),
-        default_evidence_requirement: z.enum(["NONE", "OPTIONAL", "REQUIRED"]),
       })
       .safeParse({
         name: form.get("name"),
         short_name: form.get("short_name"),
         category_group: form.get("category_group"),
-        default_evidence_requirement: form.get("default_evidence_requirement"),
       });
     if (!parsed.success)
       redirect(
         `/admin/master-data?error=${encodeURIComponent(parsed.error.issues[0].message)}`,
       );
-    ({ error } = await ctx.db.from("categories").insert(parsed.data));
+    ({ error } = await ctx.db.from("categories").insert({
+      ...parsed.data,
+      default_evidence_requirement: "REQUIRED",
+    }));
   } else
     redirect("/admin/master-data?error=Jenis%20master%20data%20tidak%20valid");
   if (error)
@@ -554,13 +529,6 @@ const findingEditSchema = z.object({
   detailed_description: z.string().trim().min(2).max(2000),
   location: z.string().trim().max(200).optional(),
   target_date: z.string().optional(),
-  evidence_requirement: z.enum(["NONE", "OPTIONAL", "REQUIRED"]),
-  current_status: z.enum([
-    "OPEN",
-    "PENDING_VERIFICATION",
-    "REVISION_REQUIRED",
-    "CLOSED",
-  ]),
 });
 export async function updateFinding(form: FormData) {
   const ctx = await requireUser();
@@ -575,8 +543,6 @@ export async function updateFinding(form: FormData) {
     detailed_description: form.get("detailed_description"),
     location: form.get("location"),
     target_date: form.get("target_date"),
-    evidence_requirement: form.get("evidence_requirement"),
-    current_status: form.get("current_status"),
   });
   if (!parsed.success)
     redirect(
@@ -594,11 +560,7 @@ export async function updateFinding(form: FormData) {
         detailed_description: x.detailed_description,
         location: x.location || null,
         target_date: x.target_date || null,
-        evidence_requirement: x.evidence_requirement,
-        current_status: x.current_status,
-        closed_at:
-          x.current_status === "CLOSED" ? new Date().toISOString() : null,
-        closed_by: x.current_status === "CLOSED" ? ctx.user.id : null,
+        evidence_requirement: "REQUIRED",
       })
       .eq("id", x.id);
   if (error)

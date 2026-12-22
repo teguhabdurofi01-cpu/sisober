@@ -2230,3 +2230,171 @@ div:has(> main .command-dashboard) > .site-header {
     animation: none !important;
   }
 }
+
+/* Public-use refinement: readable operational density and stable navigation. */
+:root {
+  --bg: #f6f8f7;
+  --line: #d7dfdb;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(23, 103, 71, .3);
+  outline-offset: 3px;
+}
+
+.panel,
+.command-panel,
+.command-kpi {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(21, 35, 29, .055);
+  backdrop-filter: none;
+}
+
+.floating-nav {
+  position: fixed;
+  top: .65rem;
+}
+
+.command-dashboard {
+  --cmd-bg: #f7f9f8;
+  --cmd-line: #d7dfdb;
+  --cmd-muted: #617069;
+}
+
+.command-toolbar h1 {
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+}
+
+.command-toolbar p,
+.command-date,
+.command-filter summary,
+.command-btn,
+.command-reset,
+.command-panel-head h2,
+.command-panel-head a,
+.command-kpi p,
+.queue-copy b,
+.repeat-row b {
+  font-size: .78rem;
+}
+
+.command-panel-head p,
+.command-kpi span,
+.queue-copy small,
+.queue-copy em,
+.repeat-row p,
+.chart-key,
+.mini-legend span,
+.command-footer {
+  font-size: .68rem;
+}
+
+.queue-status,
+.queue-age,
+.repeat-rank,
+.donut-total span {
+  font-size: .62rem;
+}
+
+.year-switcher {
+  display: flex;
+  align-items: end;
+  gap: .45rem;
+  border-right: 1px solid var(--cmd-line);
+  padding-right: .7rem;
+}
+
+.year-switcher label {
+  display: grid;
+  gap: .25rem;
+  color: var(--cmd-muted);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.year-switcher select {
+  min-width: 5.7rem;
+  height: 2.45rem;
+  border: 1px solid var(--cmd-line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 .65rem;
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.status-badge {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: .3rem .55rem;
+  font-size: .7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-open { background: #fff0e5; color: #9d4415; }
+.status-pending_verification { background: #e8f1fb; color: #245f8b; }
+.status-revision_required { background: #fff4d8; color: #805907; }
+.status-closed { background: #e5f3ea; color: #216b46; }
+
+.mobile-more { position: relative; }
+.mobile-more summary {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: .15rem;
+  color: #74827c;
+  font-size: .58rem;
+  font-weight: 800;
+}
+.mobile-more summary::-webkit-details-marker { display: none; }
+.mobile-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .7rem);
+  width: min(18rem, calc(100vw - 1.5rem));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: .4rem;
+  box-shadow: 0 18px 50px rgba(21, 35, 29, .2);
+}
+.mobile-more-menu a {
+  display: flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: row;
+  gap: .65rem;
+  color: var(--ink) !important;
+  font-size: .75rem;
+}
+
+@media (max-width: 760px) {
+  .command-toolbar { gap: .8rem; }
+  .command-actions { justify-content: stretch; }
+  .year-switcher { width: 100%; border-right: 0; padding-right: 0; }
+  .year-switcher label { flex: 1; }
+  .year-switcher select { width: 100%; }
+  .command-kpi p { font-size: .68rem; }
+  .command-kpi span { font-size: .65rem; }
+  .command-panel-head h2 { font-size: .78rem; }
+}
