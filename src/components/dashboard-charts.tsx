@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import type { ReactNode, ReactElement } from "react";
 
 import {
+  LineChart,
+  Line,
   Area,
   AreaChart,
   Bar,
@@ -144,35 +146,23 @@ export function PrimaryDashboardCharts({
   // ----------------------------------------------------------
 
   const chartData = useMemo(() => {
-    const maxVal = Math.max(
-      ...monthly.map((item) =>
-        Math.max(item.closed, item.open)
-      ),
-      1
-    );
+  return monthly.flatMap((item, index) => [
+    {
+      x: index * 2,
+      month: item.name,
+      status: "Close",
+      value: item.closed,
+    },
+    {
+      x: index * 2 + 1,
+      month: item.name,
+      status: "Open",
+      value: item.open,
+    },
+  ]);
+}, [monthly]);
 
-    const tightGap = Math.max(
-      3,
-      Math.round(maxVal * 0.03)
-    );
-
-    return monthly.map((item) => {
-      const isZeroOpen = item.open === 0;
-
-      const visualOpenPos = isZeroOpen
-        ? null
-        : Math.max(
-            1,
-            item.closed - (tightGap + item.open * 0.2)
-          );
-
-      return {
-        ...item,
-        isZeroOpen,
-        visualOpenPos,
-      };
-    });
-  }, [monthly]);
+const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
 
   // ----------------------------------------------------------
   // CUSTOM CLOSED DOT
@@ -294,187 +284,106 @@ export function PrimaryDashboardCharts({
         note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
-        <div className="h-[310px] lg:h-[340px]">
-          {chartData.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={chartData}
-                margin={{
-                  left: -18,
-                  right: 14,
-                  top: 16,
-                  bottom: 8,
-                }}
-              >
-                <defs>
-                  <linearGradient
-                    id="gradOpen"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="5%"
-                      stopColor="#f47a20"
-                      stopOpacity={0.2}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="#f47a20"
-                      stopOpacity={0}
-                    />
-                  </linearGradient>
+        
+<div className="h-[310px] lg:h-[340px]">
+  {chartData.length ? (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart
+        data={chartData}
+        margin={{
+          left: -18,
+          right: 14,
+          top: 16,
+          bottom: 8,
+        }}
+      >
+        <CartesianGrid
+          stroke="#e6ece9"
+          strokeDasharray="4 4"
+          vertical={false}
+        />
 
-                  <linearGradient
-                    id="gradClosed"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="5%"
-                      stopColor="#36835a"
-                      stopOpacity={0.2}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="#36835a"
-                      stopOpacity={0}
-                    />
-                  </linearGradient>
-                </defs>
+        <XAxis
+          type="number"
+          dataKey="x"
+          domain={[-0.5, monthly.length * 2 - 0.5]}
+          ticks={monthTicks}
+          tickFormatter={(value) => {
+            const index = Math.floor(value / 2);
+            return monthly[index]?.name ?? "";
+          }}
+          tick={{
+            fill: "#6f7e79",
+            fontSize: 11,
+          }}
+          axisLine={false}
+          tickLine={false}
+          dy={8}
+        />
 
-                <CartesianGrid
-                  stroke="#e6ece9"
-                  strokeDasharray="4 4"
-                  vertical={false}
-                />
+        <YAxis
+          tick={{
+            fill: "#6f7e79",
+            fontSize: 11,
+          }}
+          axisLine={false}
+          tickLine={false}
+          allowDecimals={false}
+        />
 
-                <XAxis
-                  dataKey="name"
-                  tick={{
-                    fill: "#6f7e79",
-                    fontSize: 11,
-                    fontWeight: 500,
-                  }}
-                  axisLine={false}
-                  tickLine={false}
-                  dy={8}
-                />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          labelFormatter={(_, payload) => {
+            const point = payload?.[0]?.payload;
+            return point?.month ?? "";
+          }}
+          formatter={(value, _, item) => [
+            value,
+            item.payload.status,
+          ]}
+        />
 
-                <YAxis
-                  tick={{
-                    fill: "#6f7e79",
-                    fontSize: 11,
-                  }}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                />
+        <Line
+          type="monotone"
+          dataKey="value"
+          name="Temuan"
+          stroke="#36835a"
+          strokeWidth={2.5}
+          dot={{
+            r: 4,
+            fill: "#f47a20",
+            stroke: "#ffffff",
+            strokeWidth: 1.5,
+          }}
+          activeDot={{
+            r: 6,
+            fill: "#f47a20",
+            stroke: "#ffffff",
+            strokeWidth: 2,
+          }}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  ) : (
+    <Empty />
+  )}
+</div>
 
-                <Tooltip
-                  cursor={{
-                    stroke: "#cbd5e1",
-                    strokeWidth: 1,
-                    strokeDasharray: "4 4",
-                  }}
-                  contentStyle={{
-                    ...tooltipStyle,
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    boxShadow:
-                      "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
-                    padding: "10px 14px",
-                  }}
-                  formatter={(
-                    value: any,
-                    name: string,
-                    item: any
-                  ) => {
-                    if (name === "Open") {
-                      return [
-                        item.payload.open,
-                        "Status Open",
-                      ];
-                    }
-
-                    return [
-                      item.payload.closed,
-                      "Close",
-                    ];
-                  }}
-                  itemStyle={{
-                    color: "#17231f",
-                    fontWeight: 600,
-                    fontSize: 12,
-                  }}
-                  labelStyle={{
-                    color: "#6f7e79",
-                    marginBottom: 4,
-                    fontSize: 11,
-                  }}
-                />
-
-                {/* GREEN AREA - CLOSED */}
-
-                <Area
-                  type="monotone"
-                  dataKey="closed"
-                  name="Close"
-                  stroke="#36835a"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#gradClosed)"
-                  dot={renderClosedDot}
-                  activeDot={{
-                    r: 6,
-                    fill: "#36835a",
-                    stroke: "#ffffff",
-                    strokeWidth: 2,
-                  }}
-                />
-
-                {/* ORANGE AREA - OPEN */}
-
-                <Area
-                  type="monotone"
-                  dataKey="visualOpenPos"
-                  name="Open"
-                  stroke="#f47a20"
-                  strokeWidth={2.5}
-                  connectNulls={false}
-                  fillOpacity={1}
-                  fill="url(#gradOpen)"
-                  dot={renderOpenDotWithLabel}
-                  activeDot={{
-                    r: 6,
-                    fill: "#f47a20",
-                    stroke: "#ffffff",
-                    strokeWidth: 2,
-                  }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <Empty />
-          )}
-        </div>
 
         {/* CHART LEGEND */}
 
         <div className="chart-key">
-          <span>
-            <i className="bg-[#f47a20]" />
-            Status Open <b>{monthlyOpen}</b>
-          </span>
+  <span>
+    <i className="bg-[#f47a20]" />
+    Status Open <b>{monthlyOpen}</b>
+  </span>
 
-          <span>
-            <i className="bg-[#36835a]" />
-            Close <b>{monthlyClosed}</b>
-          </span>
-        </div>
+  <span>
+    <i className="bg-[#36835a]" />
+    Close <b>{monthlyClosed}</b>
+  </span>
+</div>
       </Panel>
 
       {/* REPEATED UNITS */}
