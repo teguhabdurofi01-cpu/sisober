@@ -125,15 +125,15 @@ export function PrimaryDashboardCharts({
                   dataKey="open"
                   name="Open"
                   fill="#df6b22"
-                  radius={[3, 3, 0, 0]}
-                  maxLineSize={22}
+                  strokeWidth={2}
+            dot={{ r: 3 }}
                 />
                 <Line
                   dataKey="closed"
                   name="Close"
                   fill="#36835a"
-                  radius={[3, 3, 0, 0]}
-                  maxLineSize={22}
+                  strokeWidth={2}
+            dot={{ r: 3 }}
                 />
               </LineChart>
             </ResponsiveContainer>
