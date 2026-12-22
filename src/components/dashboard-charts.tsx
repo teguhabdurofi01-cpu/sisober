@@ -50,13 +50,30 @@ const tooltipStyle = {
 const palette = ["#f47a20", "#65b96f", "#efb83f", "#7f78a8", "#d95649"];
 
 const chartData = useMemo(() => {
-  return monthly.map((item) => ({
-    ...item,
-    openDisplay: item.open === 0 ? null : item.open,
-    isZeroOpen: item.open === 0,
-  }));
+  // Hitung nilai maksimum data untuk menentukan jarak proporsional yang rapat
+  const maxVal = Math.max(...monthly.map((m) => Math.max(m.closed, m.open)), 1);
+  // Gap dasar sekitar 6% dari tinggi grafik agar terlihat rapat tapi jelas terpisah
+  const baseGap = Math.max(3, Math.round(maxVal * 0.06));
+
+  return monthly.map((item) => {
+    const isZeroOpen = item.open === 0;
+
+    // Jika open > 0, posisikan garis oranye tepat di bawah garis Close dengan jarak rapat
+    // Semakin besar angka open, jaraknya sedikit melebar secara proporsional
+    const visualOpenPos = isZeroOpen
+      ? null
+      : Math.max(0, item.closed - (baseGap + item.open * 0.6));
+
+    return {
+      ...item,
+      isZeroOpen,
+      visualOpenPos,
+    };
+  });
 }, [monthly]);
 
+// Custom Dot pada garis utama (Close):
+// Menyatu (titik hijau + ring putus-putus oranye) saat Open = 0
 const renderClosedDot = (props: any) => {
   const { cx, cy, payload } = props;
   if (cx == null || cy == null) return null;
@@ -67,13 +84,13 @@ const renderClosedDot = (props: any) => {
         <circle
           cx={cx}
           cy={cy}
-          r={5}
+          r={5.5}
           fill="#ffffff"
           stroke="#f47a20"
-          strokeWidth={1.5}
-          strokeDasharray="2 1"
+          strokeWidth={1.6}
+          strokeDasharray="2 1.5"
         />
-        <circle cx={cx} cy={cy} r={2.8} fill="#36835a" />
+        <circle cx={cx} cy={cy} r={3} fill="#36835a" />
       </g>
     );
   }
@@ -137,22 +154,20 @@ export function PrimaryDashboardCharts({
     note="Status saat ini menurut bulan temuan"
     className="command-primary-chart"
   >
-    {/* Tinggi container dibuat sedikit lebih compact (260px - 290px) agar jarak vertikal antar garis makin rapat */}
-    <div className="h-[260px] lg:h-[290px]">
+    <div className="h-[310px] lg:h-[340px]">
       {chartData.length ? (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
-            // Margin atas & bawah diperbesar sedikit untuk merapatkan ruang plot garis
-            margin={{ left: -18, right: 12, top: 24, bottom: 12 }}
+            margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
           >
             <defs>
               <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f47a20" stopOpacity={0.28} />
+                <stop offset="5%" stopColor="#f47a20" stopOpacity={0.25} />
                 <stop offset="95%" stopColor="#f47a20" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#36835a" stopOpacity={0.28} />
+                <stop offset="5%" stopColor="#36835a" stopOpacity={0.22} />
                 <stop offset="95%" stopColor="#36835a" stopOpacity={0.0} />
               </linearGradient>
             </defs>
@@ -170,9 +185,6 @@ export function PrimaryDashboardCharts({
               dy={8}
             />
             <YAxis
-              // scale="sqrt" merapatkan jarak visual antara nilai besar (Close) dan kecil (Open)
-              scale="sqrt"
-              domain={[0, "dataMax + 2"]}
               tick={{ fill: "#6f7e79", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
@@ -191,11 +203,12 @@ export function PrimaryDashboardCharts({
                 boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
                 padding: "10px 14px",
               }}
+              // Menampilkan angka asli (bukan posisi visual) saat hover
               formatter={(value: any, name: string, item: any) => {
                 if (name === "Open") {
                   return [item.payload.open, "Status Open"];
                 }
-                return [value, "Close"];
+                return [item.payload.closed, "Close"];
               }}
               itemStyle={{ color: "#17231f", fontWeight: 600, fontSize: "12px" }}
               labelStyle={{
@@ -205,7 +218,7 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Close */}
+            {/* Garis Utama (Close) */}
             <Area
               type="monotone"
               dataKey="closed"
@@ -223,10 +236,10 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Open (Berjarak rapat saat > 0, menyatu saat 0) */}
+            {/* Garis Open (Hanya muncul & berjarak rapat di dekat garis Close saat open > 0) */}
             <Area
               type="monotone"
-              dataKey="openDisplay"
+              dataKey="visualOpenPos"
               name="Open"
               stroke="#f47a20"
               strokeWidth={2.5}
@@ -264,6 +277,7 @@ export function PrimaryDashboardCharts({
       </span>
     </div>
   </Panel>
+);
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
