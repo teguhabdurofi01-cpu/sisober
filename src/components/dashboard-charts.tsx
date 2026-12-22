@@ -79,7 +79,8 @@ const renderClosedDot = (props: any) => {
       </g>
     );
   }
-   return (
+
+  return (
     <circle
       key={`dot-closed-${payload.name}`}
       cx={cx}
@@ -91,6 +92,7 @@ const renderClosedDot = (props: any) => {
     />
   );
 };
+
   
 function Panel({
   title,
