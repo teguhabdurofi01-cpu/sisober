@@ -50,19 +50,19 @@ const tooltipStyle = {
 const palette = ["#f47a20", "#65b96f", "#efb83f", "#7f78a8", "#d95649"];
 
 const chartData = useMemo(() => {
-  // Hitung nilai maksimum data untuk menentukan jarak proporsional yang rapat
   const maxVal = Math.max(...monthly.map((m) => Math.max(m.closed, m.open)), 1);
-  // Gap dasar sekitar 6% dari tinggi grafik agar terlihat rapat tapi jelas terpisah
-  const baseGap = Math.max(3, Math.round(maxVal * 0.06));
+  // Jarak dasar diperkecil drastis (hanya ~3% dari tinggi chart, minimal 3 unit)
+  // agar garis oranye menempel sangat rapat di bawah garis hijau
+  const tightGap = Math.max(3, Math.round(maxVal * 0.03));
 
   return monthly.map((item) => {
     const isZeroOpen = item.open === 0;
 
-    // Jika open > 0, posisikan garis oranye tepat di bawah garis Close dengan jarak rapat
-    // Semakin besar angka open, jaraknya sedikit melebar secara proporsional
+    // Faktor pengali diperkecil (0.2) agar meski angka open naik (1, 6, 12),
+    // garis oranye tetap rapat mengikuti lekukan garis hijau
     const visualOpenPos = isZeroOpen
       ? null
-      : Math.max(0, item.closed - (baseGap + item.open * 0.6));
+      : Math.max(1, item.closed - (tightGap + item.open * 0.2));
 
     return {
       ...item,
@@ -72,8 +72,7 @@ const chartData = useMemo(() => {
   });
 }, [monthly]);
 
-// Custom Dot pada garis utama (Close):
-// Menyatu (titik hijau + ring putus-putus oranye) saat Open = 0
+// 1. Custom Dot untuk garis Close (menyatu saat open === 0)
 const renderClosedDot = (props: any) => {
   const { cx, cy, payload } = props;
   if (cx == null || cy == null) return null;
@@ -84,13 +83,13 @@ const renderClosedDot = (props: any) => {
         <circle
           cx={cx}
           cy={cy}
-          r={5.5}
+          r={5}
           fill="#ffffff"
           stroke="#f47a20"
           strokeWidth={1.6}
           strokeDasharray="2 1.5"
         />
-        <circle cx={cx} cy={cy} r={3} fill="#36835a" />
+        <circle cx={cx} cy={cy} r={2.8} fill="#36835a" />
       </g>
     );
   }
@@ -105,6 +104,47 @@ const renderClosedDot = (props: any) => {
       stroke="#36835a"
       strokeWidth={2}
     />
+  );
+};
+
+// 2. Custom Dot + Label Angka Asli untuk garis Open (Okt - Des)
+const renderOpenDotWithLabel = (props: any) => {
+  const { cx, cy, payload } = props;
+  if (cx == null || cy == null || payload.isZeroOpen) return null;
+
+  return (
+    <g key={`dot-open-${payload.name}`}>
+      {/* Titik oranye rapat di bawah titik hijau */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={3.5}
+        fill="#ffffff"
+        stroke="#f47a20"
+        strokeWidth={2}
+      />
+      {/* Badge putih di bawah titik oranye agar angka tidak menabrak garis */}
+      <rect
+        x={cx - 10}
+        y={cy + 6}
+        width={20}
+        height={14}
+        rx={4}
+        fill="#ffffff"
+        fillOpacity={0.9}
+      />
+      {/* Angka asli status Open (1, 6, 12) */}
+      <text
+        x={cx}
+        y={cy + 16}
+        textAnchor="middle"
+        fill="#d95d0b"
+        fontSize={10}
+        fontWeight={700}
+      >
+        {payload.open}
+      </text>
+    </g>
   );
 };
 
@@ -159,15 +199,15 @@ export function PrimaryDashboardCharts({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
-            margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
+            margin={{ left: -18, right: 14, top: 16, bottom: 8 }}
           >
             <defs>
               <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f47a20" stopOpacity={0.25} />
+                <stop offset="5%" stopColor="#f47a20" stopOpacity={0.2} />
                 <stop offset="95%" stopColor="#f47a20" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#36835a" stopOpacity={0.22} />
+                <stop offset="5%" stopColor="#36835a" stopOpacity={0.2} />
                 <stop offset="95%" stopColor="#36835a" stopOpacity={0.0} />
               </linearGradient>
             </defs>
@@ -203,7 +243,6 @@ export function PrimaryDashboardCharts({
                 boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
                 padding: "10px 14px",
               }}
-              // Menampilkan angka asli (bukan posisi visual) saat hover
               formatter={(value: any, name: string, item: any) => {
                 if (name === "Open") {
                   return [item.payload.open, "Status Open"];
@@ -218,7 +257,7 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Utama (Close) */}
+            {/* Garis Hijau (Close) */}
             <Area
               type="monotone"
               dataKey="closed"
@@ -236,7 +275,7 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Open (Hanya muncul & berjarak rapat di dekat garis Close saat open > 0) */}
+            {/* Garis Oranye (Open) - Sangat rapat tepat di bawah garis hijau */}
             <Area
               type="monotone"
               dataKey="visualOpenPos"
@@ -246,12 +285,7 @@ export function PrimaryDashboardCharts({
               connectNulls={false}
               fillOpacity={1}
               fill="url(#gradOpen)"
-              dot={{
-                r: 4,
-                fill: "#ffffff",
-                stroke: "#f47a20",
-                strokeWidth: 2,
-              }}
+              dot={renderOpenDotWithLabel}
               activeDot={{
                 r: 6,
                 fill: "#f47a20",
@@ -277,7 +311,6 @@ export function PrimaryDashboardCharts({
       </span>
     </div>
   </Panel>
-);
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
