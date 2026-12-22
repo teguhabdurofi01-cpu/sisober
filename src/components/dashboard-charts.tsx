@@ -171,47 +171,39 @@ export function PrimaryDashboardCharts({
   // Custom Closed Dot
   // ----------------------------------------------------------
 
- const renderClosedDot = (props: any): React.ReactElement => {
-  const { cx, cy, payload } = props;
+   // ----------------------------------------------------------
+  // Custom Closed Dot
+  // ----------------------------------------------------------
 
-  if (cx == null || cy == null) {
-    return <g />;
-  }
+  const renderClosedDot = (props: any): React.ReactElement => {
+    const { cx, cy, payload } = props;
 
-  if (payload?.isZeroOpen) {
-    return (
-      <g key={`dot-merged-${payload.name}`}>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={5}
-          fill="#ffffff"
-          stroke="#f47a20"
-          strokeWidth={1.6}
-          strokeDasharray="2 1.5"
-        />
+    if (cx == null || cy == null) {
+      return <g />;
+    }
 
-        <circle
-          cx={cx}
-          cy={cy}
-          r={2.8}
-          fill="#36835a"
-        />
-      </g>
-    );
-  }
+    if (payload?.isZeroOpen) {
+      return (
+        <g key={`dot-merged-${payload.name}`}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={5}
+            fill="#ffffff"
+            stroke="#f47a20"
+            strokeWidth={1.6}
+            strokeDasharray="2 1.5"
+          />
 
-  return (
-    <circle
-      cx={cx}
-      cy={cy}
-      r={4}
-      fill="#36835a"
-      stroke="#ffffff"
-      strokeWidth={1}
-    />
-  );
-};
+          <circle
+            cx={cx}
+            cy={cy}
+            r={2.8}
+            fill="#36835a"
+          />
+        </g>
+      );
+    }
 
     return (
       <circle
