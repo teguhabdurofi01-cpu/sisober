@@ -7,8 +7,6 @@ import type { ReactNode, ReactElement } from "react";
 import {
   LineChart,
   Line,
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -145,7 +143,7 @@ export function PrimaryDashboardCharts({
   // CHART DATA PROCESSING
   // ----------------------------------------------------------
 
-  const chartData = useMemo(() => {
+ const chartData = useMemo(() => {
   return monthly.flatMap((item, index) => [
     {
       x: index * 2,
@@ -285,15 +283,16 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
         className="command-primary-chart"
       >
         
+
 <div className="h-[310px] lg:h-[340px]">
-  {chartData.length ? (
+  {chartData.length > 0 ? (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart
         data={chartData}
         margin={{
           left: -18,
           right: 14,
-          top: 16,
+          top: 20,
           bottom: 8,
         }}
       >
@@ -306,7 +305,7 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
         <XAxis
           type="number"
           dataKey="x"
-          domain={[-0.5, monthly.length * 2 - 0.5]}
+          domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
           ticks={monthTicks}
           tickFormatter={(value) => {
             const index = Math.floor(value / 2);
@@ -335,7 +334,10 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
           contentStyle={tooltipStyle}
           labelFormatter={(_, payload) => {
             const point = payload?.[0]?.payload;
-            return point?.month ?? "";
+
+            return point
+              ? `${point.month} - ${point.status}`
+              : "";
           }}
           formatter={(value, _, item) => [
             value,
@@ -344,16 +346,44 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
         />
 
         <Line
-          type="monotone"
+          type="linear"
           dataKey="value"
           name="Temuan"
           stroke="#36835a"
           strokeWidth={2.5}
-          dot={{
-            r: 4,
-            fill: "#f47a20",
-            stroke: "#ffffff",
-            strokeWidth: 1.5,
+          connectNulls
+          dot={(props: any) => {
+            const { cx, cy, payload } = props;
+
+            if (cx == null || cy == null) {
+              return <g />;
+            }
+
+            const isOpen = payload.status === "Open";
+
+            return (
+              <g>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isOpen ? 4.5 : 4}
+                  fill={isOpen ? "#f47a20" : "#36835a"}
+                  stroke="#ffffff"
+                  strokeWidth={1.5}
+                />
+
+                <text
+                  x={cx}
+                  y={cy + (isOpen ? 17 : -10)}
+                  textAnchor="middle"
+                  fill={isOpen ? "#d95d0b" : "#36835a"}
+                  fontSize={10}
+                  fontWeight={700}
+                >
+                  {payload.value}
+                </text>
+              </g>
+            );
           }}
           activeDot={{
             r: 6,
@@ -369,6 +399,7 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
     <Empty />
   )}
 </div>
+
 
 
         {/* CHART LEGEND */}
