@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo } from "react";
@@ -137,35 +136,28 @@ export function PrimaryDashboardCharts({
   // ----------------------------------------------------------
 
   const chartData = useMemo(() => {
-    const maxVal = Math.max(
-      ...monthly.map((item) =>
-        Math.max(item.closed, item.open)
-      ),
-      1
-    );
+  return monthly.map((item) => {
+    const isZeroOpen = item.open === 0;
 
+    // Jarak garis sekitar 1% dari nilai Close
     const tightGap = Math.max(
-  0.5,
-  maxVal * 0.005
-);
-
-    return monthly.map((item) => {
-      const isZeroOpen = item.open === 0;
-
-      const visualOpenPos = isZeroOpen
-  ? null
-  : Math.max(
-      0,
-      item.closed - (tightGap + item.open * 0.03)
+      1,
+      item.closed * 0.01
     );
 
-      return {
-        ...item,
-        isZeroOpen,
-        visualOpenPos,
-      };
-    });
-  }, [monthly]);
+    const visualOpenPos = isZeroOpen
+      ? null
+      : item.closed > 0
+        ? item.closed - tightGap
+        : null;
+
+    return {
+      ...item,
+      isZeroOpen,
+      visualOpenPos,
+    };
+  });
+}, [monthly]);
 
   // ----------------------------------------------------------
   // Custom Closed Dot
