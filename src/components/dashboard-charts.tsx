@@ -136,19 +136,13 @@ export function PrimaryDashboardCharts({
   // ----------------------------------------------------------
 
   
+
 const chartData = useMemo(() => {
   return monthly.map((item) => {
-    // Jarak visual sangat dekat dengan garis hijau
-    const tightGap = Math.max(
-      0.5,
-      item.closed * 0.005
-    );
-
-    // Open = 0 tetap mengikuti garis hijau
-    const visualOpenPos = Math.max(
-      0,
-      item.closed - tightGap
-    );
+    const visualOpenPos =
+      item.closed > 0
+        ? item.closed * 0.98
+        : 0;
 
     return {
       ...item,
@@ -157,6 +151,7 @@ const chartData = useMemo(() => {
     };
   });
 }, [monthly]);
+
 
 
   // ----------------------------------------------------------
@@ -393,16 +388,16 @@ const renderOpenDotWithLabel = (props: any) => {
                 
 <Area
   type="monotone"
-  dataKey="closed"
-  name="Close"
-  stroke="#36835a"
-  strokeWidth={2.8}
-  fill="url(#gradClosed)"
-  fillOpacity={1}
-  dot={renderClosedDot}
+  dataKey="visualOpenPos"
+  name="Open"
+  stroke="#f47a20"
+  strokeWidth={2.5}
+  connectNulls
+  fill="none"
+  dot={renderOpenDotWithLabel}
   activeDot={{
     r: 6,
-    fill: "#36835a",
+    fill: "#f47a20",
     stroke: "#ffffff",
     strokeWidth: 2,
   }}
