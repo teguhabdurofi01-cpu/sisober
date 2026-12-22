@@ -2263,6 +2263,44 @@ textarea:focus-visible {
 .floating-nav {
   position: fixed;
   top: .65rem;
+  z-index: 60;
+}
+
+.queue-copy,
+.command-panel-head > div,
+.command-toolbar > div:first-child {
+  min-width: 0;
+}
+
+.queue-copy b,
+.queue-copy small,
+.queue-copy em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-copy b,
+.queue-copy small {
+  white-space: nowrap;
+}
+
+.queue-copy em {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.chart-key {
+  flex-wrap: wrap;
+}
+
+.chart-key span {
+  min-width: 0;
+}
+
+.chart-key b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .command-dashboard {

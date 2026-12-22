@@ -20,6 +20,7 @@ import {
   statusLabels,
   yearBounds,
 } from "@/lib/reporting";
+import { monthlyFindingStatus } from "@/lib/dashboard-analytics";
 
 type Params = {
   from?: string;
@@ -169,21 +170,7 @@ export default async function Dashboard({
     (item) => item.closed_at?.startsWith(String(reportYear)),
   ).length;
 
-  const monthlyMap = new Map<string, MonthlyPoint>();
-  for (let month = 1; month <= 12; month++) {
-    const key = `${reportYear}-${String(month).padStart(2, "0")}`;
-    monthlyMap.set(key, { name: key, created: 0, closed: 0 });
-  }
-  rows.forEach((item) => {
-    const key = item.finding_date.slice(0, 7);
-    const point = monthlyMap.get(key);
-    if (point) point.created += 1;
-    const closedKey = item.closed_at?.slice(0, 7);
-    if (closedKey && monthlyMap.has(closedKey))
-      monthlyMap.get(closedKey)!.closed += 1;
-  });
-  const monthly = [...monthlyMap.values()]
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const monthly: MonthlyPoint[] = monthlyFindingStatus(rows, reportYear)
     .map((item) => ({
       ...item,
       name: new Date(`${item.name}-01`).toLocaleDateString("id-ID", {

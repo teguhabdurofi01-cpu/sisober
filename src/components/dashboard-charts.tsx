@@ -5,8 +5,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -21,7 +19,7 @@ export type Point = {
   total?: number;
   closed?: number;
 };
-export type MonthlyPoint = { name: string; created: number; closed: number };
+export type MonthlyPoint = { name: string; open: number; closed: number };
 export type RepeatUnit = {
   name: string;
   company: string;
@@ -83,19 +81,22 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
+  const monthlyOpen = monthly.reduce((sum, point) => sum + point.open, 0);
+  const monthlyClosed = monthly.reduce((sum, point) => sum + point.closed, 0);
+
   return (
     <>
       <Panel
         title="Terbuka vs ditutup"
-        note="Pergerakan temuan bulanan"
+        note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
         <div className="h-[310px] lg:h-[340px]">
           {monthly.length ? (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <BarChart
                 data={monthly}
-                margin={{ left: -18, right: 14, top: 24, bottom: 4 }}
+                margin={{ left: -18, right: 8, top: 14, bottom: 4 }}
               >
                 <CartesianGrid
                   stroke="#dce3e0"
@@ -118,25 +119,21 @@ export function PrimaryDashboardCharts({
                   contentStyle={tooltipStyle}
                   itemStyle={{ color: "#17231f" }}
                 />
-                <Line
-                  type="monotone"
-                  dataKey="created"
-                  name="Temuan dibuat"
-                  stroke="#df6b22"
-                  strokeWidth={3}
-                  dot={{ r: 3, fill: "#df6b22", strokeWidth: 0 }}
-                  label={{ fill: "#b9571c", fontSize: 10, position: "top" }}
+                <Bar
+                  dataKey="open"
+                  name="Masih terbuka"
+                  fill="#df6b22"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={22}
                 />
-                <Line
-                  type="monotone"
+                <Bar
                   dataKey="closed"
-                  name="Ditutup"
-                  stroke="#36835a"
-                  strokeWidth={3}
-                  dot={{ r: 3, fill: "#36835a", strokeWidth: 0 }}
-                  label={{ fill: "#276947", fontSize: 10, position: "bottom" }}
+                  name="Sudah ditutup"
+                  fill="#36835a"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={22}
                 />
-              </LineChart>
+              </BarChart>
             </ResponsiveContainer>
           ) : (
             <Empty />
@@ -145,11 +142,11 @@ export function PrimaryDashboardCharts({
         <div className="chart-key">
           <span>
             <i className="bg-[#f47a20]" />
-            Temuan dibuat
+            Masih terbuka <b>{monthlyOpen}</b>
           </span>
           <span>
             <i className="bg-[#65b96f]" />
-            Ditutup
+            Sudah ditutup <b>{monthlyClosed}</b>
           </span>
         </div>
       </Panel>
