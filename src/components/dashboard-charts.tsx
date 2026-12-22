@@ -357,22 +357,16 @@ const renderOpenDotWithLabel = (props: any) => {
                     padding: "10px 14px",
                   }}
                   formatter={(
-                    value: any,
-                    name: string,
-                    item: any
-                  ) => {
-                    if (name === "Open") {
-                      return [
-                        item.payload.open,
-                        "Status Open",
-                      ];
-                    }
+  value: any,
+  name: string | number | undefined,
+  item: any
+) => {
+  if (name === "Open") {
+    return [item.payload.open, "Status Open"];
+  }
 
-                    return [
-                      item.payload.closed,
-                      "Close",
-                    ];
-                  }}
+  return [item.payload.closed, "Close"];
+}}
                   itemStyle={{
                     color: "#17231f",
                     fontWeight: 600,
@@ -385,7 +379,6 @@ const renderOpenDotWithLabel = (props: any) => {
                   }}
                 />
 
-                
 <Area
   type="monotone"
   dataKey="visualOpenPos"
@@ -403,26 +396,6 @@ const renderOpenDotWithLabel = (props: any) => {
   }}
 />
 
-
-                {/* ORANGE AREA - OPEN */}
-
-                <Area
-                  type="monotone"
-                  dataKey="visualOpenPos"
-                  name="Open"
-                  stroke="#f47a20"
-                  strokeWidth={2.5}
-                  connectNulls={false}
-                  fillOpacity={1}
-                  fill="url(#gradOpen)"
-                  dot={renderOpenDotWithLabel}
-                  activeDot={{
-                    r: 6,
-                    fill: "#f47a20",
-                    stroke: "#ffffff",
-                    strokeWidth: 2,
-                  }}
-                />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
