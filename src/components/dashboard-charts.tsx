@@ -135,29 +135,29 @@ export function PrimaryDashboardCharts({
   // Chart Data Processing
   // ----------------------------------------------------------
 
-  const chartData = useMemo(() => {
+  
+const chartData = useMemo(() => {
   return monthly.map((item) => {
-    const isZeroOpen = item.open === 0;
-
-    // Jarak garis sekitar 1% dari nilai Close
+    // Jarak visual sangat dekat dengan garis hijau
     const tightGap = Math.max(
-      1,
-      item.closed * 0.01
+      0.5,
+      item.closed * 0.005
     );
 
-    const visualOpenPos = isZeroOpen
-      ? null
-      : item.closed > 0
-        ? item.closed - tightGap
-        : null;
+    // Open = 0 tetap mengikuti garis hijau
+    const visualOpenPos = Math.max(
+      0,
+      item.closed - tightGap
+    );
 
     return {
       ...item,
-      isZeroOpen,
+      isZeroOpen: item.open === 0,
       visualOpenPos,
     };
   });
 }, [monthly]);
+
 
   // ----------------------------------------------------------
   // Custom Closed Dot
@@ -208,51 +208,51 @@ export function PrimaryDashboardCharts({
   // Custom Open Dot + Original Value Label
   // ----------------------------------------------------------
 
-  const renderOpenDotWithLabel = (props: any) => {
-    const { cx, cy, payload } = props;
+  
+const renderOpenDotWithLabel = (props: any) => {
+  const { cx, cy, payload } = props;
 
-    if (
-      cx == null ||
-      cy == null ||
-      payload.isZeroOpen
-    ) {
-      return null;
-    }
+  if (cx == null || cy == null) return null;
 
-    return (
-      <g key={`dot-open-${payload.name}`}>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={3.5}
-          fill="#ffffff"
-          stroke="#f47a20"
-          strokeWidth={2}
-        />
+  return (
+    <g key={`dot-open-${payload.name}`}>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={3.5}
+        fill="#ffffff"
+        stroke="#f47a20"
+        strokeWidth={2}
+      />
 
-        <rect
-          x={cx - 10}
-          y={cy + 6}
-          width={20}
-          height={14}
-          rx={4}
-          fill="#ffffff"
-          fillOpacity={0.9}
-        />
+      {payload.open > 0 && (
+        <>
+          <rect
+            x={cx - 10}
+            y={cy + 6}
+            width={20}
+            height={14}
+            rx={4}
+            fill="#ffffff"
+            fillOpacity={0.9}
+          />
 
-        <text
-          x={cx}
-          y={cy + 16}
-          textAnchor="middle"
-          fill="#d95d0b"
-          fontSize={10}
-          fontWeight={700}
-        >
-          {payload.open}
-        </text>
-      </g>
-    );
-  };
+          <text
+            x={cx}
+            y={cy + 16}
+            textAnchor="middle"
+            fill="#d95d0b"
+            fontSize={10}
+            fontWeight={700}
+          >
+            {payload.open}
+          </text>
+        </>
+      )}
+    </g>
+  );
+};
+
 
   // ----------------------------------------------------------
   // Render
