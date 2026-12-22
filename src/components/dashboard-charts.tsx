@@ -17,6 +17,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  Area,
 } from "recharts";
 
 // ============================================================
