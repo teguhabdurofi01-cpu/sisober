@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 
 import {
   Area,
@@ -52,6 +52,9 @@ type Props = {
   monthly: MonthlyPoint[];
   repeatUnits: RepeatUnit[];
 };
+
+// Recharts SVG dot return type
+type SvgDotRenderer = (props: any) => ReactElement<SVGElement>;
 
 // ============================================================
 // CONSTANTS
@@ -122,6 +125,10 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
+  // ----------------------------------------------------------
+  // MONTHLY TOTALS
+  // ----------------------------------------------------------
+
   const monthlyOpen = monthly.reduce(
     (sum, point) => sum + point.open,
     0
@@ -133,7 +140,7 @@ export function PrimaryDashboardCharts({
   );
 
   // ----------------------------------------------------------
-  // Chart Data Processing
+  // CHART DATA PROCESSING
   // ----------------------------------------------------------
 
   const chartData = useMemo(() => {
@@ -168,23 +175,20 @@ export function PrimaryDashboardCharts({
   }, [monthly]);
 
   // ----------------------------------------------------------
-  // Custom Closed Dot
+  // CUSTOM CLOSED DOT
   // ----------------------------------------------------------
 
-   // ----------------------------------------------------------
-  // Custom Closed Dot
-  // ----------------------------------------------------------
-
-  const renderClosedDot = (props: any): React.ReactElement => {
+  const renderClosedDot: SvgDotRenderer = (props) => {
     const { cx, cy, payload } = props;
 
     if (cx == null || cy == null) {
       return <g />;
     }
 
+    // Special marker when Open = 0
     if (payload?.isZeroOpen) {
       return (
-        <g key={`dot-merged-${payload.name}`}>
+        <g>
           <circle
             cx={cx}
             cy={cy}
@@ -205,9 +209,9 @@ export function PrimaryDashboardCharts({
       );
     }
 
+    // Normal closed marker
     return (
       <circle
-        key={`dot-closed-${payload.name}`}
         cx={cx}
         cy={cy}
         r={3.5}
@@ -219,22 +223,22 @@ export function PrimaryDashboardCharts({
   };
 
   // ----------------------------------------------------------
-  // Custom Open Dot + Original Value Label
+  // CUSTOM OPEN DOT + ORIGINAL VALUE LABEL
   // ----------------------------------------------------------
 
-  const renderOpenDotWithLabel = (props: any) => {
+  const renderOpenDotWithLabel: SvgDotRenderer = (props) => {
     const { cx, cy, payload } = props;
 
     if (
       cx == null ||
       cy == null ||
-      payload.isZeroOpen
+      payload?.isZeroOpen
     ) {
-      return null;
+      return <g />;
     }
 
     return (
-      <g key={`dot-open-${payload.name}`}>
+      <g>
         <circle
           cx={cx}
           cy={cy}
@@ -269,7 +273,16 @@ export function PrimaryDashboardCharts({
   };
 
   // ----------------------------------------------------------
-  // Render
+  // REPEATED UNIT PROCESSING
+  // ----------------------------------------------------------
+
+  const maxOutstanding = Math.max(
+    1,
+    ...repeatUnits.map((unit) => unit.outstanding)
+  );
+
+  // ----------------------------------------------------------
+  // RENDER
   // ----------------------------------------------------------
 
   return (
@@ -477,52 +490,41 @@ export function PrimaryDashboardCharts({
         </div>
 
         <div className="repeat-list">
-          {repeatUnits.slice(0, 8).map((item, index) => {
-            const maxOutstanding = Math.max(
-              1,
-              ...repeatUnits.map(
-                (unit) => unit.outstanding
-              )
-            );
+          {repeatUnits.slice(0, 8).map((item, index) => (
+            <div
+              className="repeat-row"
+              key={`${item.name}-${item.company}`}
+            >
+              <span className="repeat-rank">
+                {String(index + 1).padStart(2, "0")}
+              </span>
 
-            return (
-              <div
-                className="repeat-row"
-                key={`${item.name}-${item.company}`}
-              >
-                <span className="repeat-rank">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <b className="truncate">
+                    {item.name}
+                  </b>
 
-                <div className="min-w-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <b className="truncate">
-                      {item.name}
-                    </b>
+                  <strong>{item.outstanding}</strong>
+                </div>
 
-                    <strong>{item.outstanding}</strong>
-                  </div>
+                <p>
+                  {item.company} · terakhir {item.last}
+                </p>
 
-                  <p>
-                    {item.company} · terakhir {item.last}
-                  </p>
-
-                  <div className="repeat-track">
-                    <i
-                      style={{
-                        width: `${Math.max(
-                          8,
-                          (item.outstanding /
-                            maxOutstanding) *
-                            100
-                        )}%`,
-                      }}
-                    />
-                  </div>
+                <div className="repeat-track">
+                  <i
+                    style={{
+                      width: `${Math.max(
+                        8,
+                        (item.outstanding / maxOutstanding) * 100
+                      )}%`,
+                    }}
+                  />
                 </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
 
           {!repeatUnits.length && <Empty />}
         </div>
@@ -544,7 +546,9 @@ function HorizontalBars({
   color?: string;
   suffix?: string;
 }) {
-  if (!data.length) return <Empty />;
+  if (!data.length) {
+    return <Empty />;
+  }
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -632,7 +636,6 @@ export function SupportingDashboardCharts({
 
   return (
     <section className="command-support-grid">
-
       {/* AGING OUTSTANDING */}
 
       <Panel
@@ -747,7 +750,6 @@ export function SupportingDashboardCharts({
           />
         </div>
       </Panel>
-
     </section>
   );
 }
