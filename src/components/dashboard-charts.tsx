@@ -1,6 +1,12 @@
+
 "use client";
 
+import { useMemo } from "react";
+import type { ReactNode, ReactElement } from "react";
+
 import {
+  LineChart,
+  Line,
   Bar,
   BarChart,
   CartesianGrid,
@@ -13,13 +19,23 @@ import {
   YAxis,
 } from "recharts";
 
+// ============================================================
+// TYPES
+// ============================================================
+
 export type Point = {
   name: string;
   value: number;
   total?: number;
   closed?: number;
 };
-export type MonthlyPoint = { name: string; open: number; closed: number };
+
+export type MonthlyPoint = {
+  name: string;
+  open: number;
+  closed: number;
+};
+
 export type RepeatUnit = {
   name: string;
   company: string;
@@ -27,6 +43,7 @@ export type RepeatUnit = {
   outstanding: number;
   last: string;
 };
+
 type Props = {
   category: Point[];
   section: Point[];
@@ -36,6 +53,13 @@ type Props = {
   repeatUnits: RepeatUnit[];
 };
 
+// Recharts SVG dot return type
+type SvgDotRenderer = (props: any) => ReactElement<SVGElement>;
+
+// ============================================================
+// CONSTANTS
+// ============================================================
+
 const tooltipStyle = {
   background: "#ffffff",
   border: "1px solid #d8dfdc",
@@ -43,7 +67,18 @@ const tooltipStyle = {
   color: "#17231f",
   boxShadow: "0 18px 40px rgba(25,55,42,.14)",
 };
-const palette = ["#f47a20", "#65b96f", "#efb83f", "#7f78a8", "#d95649"];
+
+const palette = [
+  "#f47a20",
+  "#65b96f",
+  "#efb83f",
+  "#7f78a8",
+  "#d95649",
+];
+
+// ============================================================
+// PANEL COMPONENT
+// ============================================================
 
 function Panel({
   title,
@@ -53,7 +88,7 @@ function Panel({
 }: {
   title: string;
   note?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
@@ -64,10 +99,15 @@ function Panel({
           {note && <p>{note}</p>}
         </div>
       </header>
+
       {children}
     </section>
   );
 }
+
+// ============================================================
+// EMPTY STATE
+// ============================================================
 
 function Empty() {
   return (
@@ -77,79 +117,308 @@ function Empty() {
   );
 }
 
+// ============================================================
+// PRIMARY DASHBOARD CHARTS
+// ============================================================
+
 export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
-  const monthlyOpen = monthly.reduce((sum, point) => sum + point.open, 0);
-  const monthlyClosed = monthly.reduce((sum, point) => sum + point.closed, 0);
+  // ----------------------------------------------------------
+  // MONTHLY TOTALS
+  // ----------------------------------------------------------
+
+  const monthlyOpen = monthly.reduce(
+    (sum, point) => sum + point.open,
+    0
+  );
+
+  const monthlyClosed = monthly.reduce(
+    (sum, point) => sum + point.closed,
+    0
+  );
+
+  // ----------------------------------------------------------
+  // CHART DATA PROCESSING
+  // ----------------------------------------------------------
+
+ const chartData = useMemo(() => {
+  return monthly.flatMap((item, index) => [
+    {
+      x: index * 2,
+      month: item.name,
+      status: "Close",
+      value: item.closed,
+    },
+    {
+      x: index * 2 + 1,
+      month: item.name,
+      status: "Open",
+      value: item.open,
+    },
+  ]);
+}, [monthly]);
+
+const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
+
+  // ----------------------------------------------------------
+  // CUSTOM CLOSED DOT
+  // ----------------------------------------------------------
+
+  const renderClosedDot: SvgDotRenderer = (props) => {
+    const { cx, cy, payload } = props;
+
+    if (cx == null || cy == null) {
+      return <g />;
+    }
+
+    // Special marker when Open = 0
+    if (payload?.isZeroOpen) {
+      return (
+        <g>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={5}
+            fill="#ffffff"
+            stroke="#f47a20"
+            strokeWidth={1.6}
+            strokeDasharray="2 1.5"
+          />
+
+          <circle
+            cx={cx}
+            cy={cy}
+            r={2.8}
+            fill="#36835a"
+          />
+        </g>
+      );
+    }
+
+    // Normal closed marker
+    return (
+      <circle
+        cx={cx}
+        cy={cy}
+        r={3.5}
+        fill="#ffffff"
+        stroke="#36835a"
+        strokeWidth={2}
+      />
+    );
+  };
+
+  // ----------------------------------------------------------
+  // CUSTOM OPEN DOT + ORIGINAL VALUE LABEL
+  // ----------------------------------------------------------
+
+  const renderOpenDotWithLabel: SvgDotRenderer = (props) => {
+    const { cx, cy, payload } = props;
+
+    if (
+      cx == null ||
+      cy == null ||
+      payload?.isZeroOpen
+    ) {
+      return <g />;
+    }
+
+    return (
+      <g>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={3.5}
+          fill="#ffffff"
+          stroke="#f47a20"
+          strokeWidth={2}
+        />
+
+        <rect
+          x={cx - 10}
+          y={cy + 6}
+          width={20}
+          height={14}
+          rx={4}
+          fill="#ffffff"
+          fillOpacity={0.9}
+        />
+
+        <text
+          x={cx}
+          y={cy + 16}
+          textAnchor="middle"
+          fill="#d95d0b"
+          fontSize={10}
+          fontWeight={700}
+        >
+          {payload.open}
+        </text>
+      </g>
+    );
+  };
+
+  // ----------------------------------------------------------
+  // REPEATED UNIT PROCESSING
+  // ----------------------------------------------------------
+
+  const maxOutstanding = Math.max(
+    1,
+    ...repeatUnits.map((unit) => unit.outstanding)
+  );
+
+  // ----------------------------------------------------------
+  // RENDER
+  // ----------------------------------------------------------
 
   return (
     <>
+      {/* OPEN VS CLOSE CHART */}
+
       <Panel
-        title="a"
-        note="Status"
+        title="Open vs Close"
+        note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
-        <div className="h-[310px] lg:h-[340px]">
-          {monthly.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={monthly}
-                margin={{ left: -18, right: 8, top: 14, bottom: 4 }}
-              >
-                <CartesianGrid
-                  stroke="#dce3e0"
-                  strokeDasharray="3 5"
-                  vertical={false}
+        
+
+<div className="h-[310px] lg:h-[340px]">
+  {chartData.length > 0 ? (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart
+        data={chartData}
+        margin={{
+          left: -18,
+          right: 14,
+          top: 20,
+          bottom: 8,
+        }}
+      >
+        <CartesianGrid
+          stroke="#e6ece9"
+          strokeDasharray="4 4"
+          vertical={false}
+        />
+
+        <XAxis
+          type="number"
+          dataKey="x"
+          domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
+          ticks={monthTicks}
+          tickFormatter={(value) => {
+            const index = Math.floor(value / 2);
+            return monthly[index]?.name ?? "";
+          }}
+          tick={{
+            fill: "#6f7e79",
+            fontSize: 11,
+          }}
+          axisLine={false}
+          tickLine={false}
+          dy={8}
+        />
+
+        <YAxis
+          tick={{
+            fill: "#6f7e79",
+            fontSize: 11,
+          }}
+          axisLine={false}
+          tickLine={false}
+          allowDecimals={false}
+        />
+
+        <Tooltip
+          contentStyle={tooltipStyle}
+          labelFormatter={(_, payload) => {
+            const point = payload?.[0]?.payload;
+
+            return point
+              ? `${point.month} - ${point.status}`
+              : "";
+          }}
+          formatter={(value, _, item) => [
+            value,
+            item.payload.status,
+          ]}
+        />
+
+        <Line
+          type="linear"
+          dataKey="value"
+          name="Temuan"
+          stroke="#36835a"
+          strokeWidth={2.5}
+          connectNulls
+          dot={(props: any) => {
+            const { cx, cy, payload } = props;
+
+            if (cx == null || cy == null) {
+              return <g />;
+            }
+
+            const isOpen = payload.status === "Open";
+
+            return (
+              <g>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isOpen ? 4.5 : 4}
+                  fill={isOpen ? "#f47a20" : "#36835a"}
+                  stroke="#ffffff"
+                  strokeWidth={1.5}
                 />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: "#6f7e79", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: "#6f7e79", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  itemStyle={{ color: "#17231f" }}
-                />
-                <Bar
-                  dataKey="open"
-                  name="Open"
-                  fill="#df6b22"
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={22}
-                />
-                <Bar
-                  dataKey="closed"
-                  name="Close"
-                  fill="#36835a"
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={22}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <Empty />
-          )}
-        </div>
+
+                <text
+                  x={cx}
+                  y={cy + (isOpen ? 17 : -10)}
+                  textAnchor="middle"
+                  fill={isOpen ? "#d95d0b" : "#36835a"}
+                  fontSize={10}
+                  fontWeight={700}
+                >
+                  {payload.value}
+                </text>
+              </g>
+            );
+          }}
+          activeDot={{
+            r: 6,
+            fill: "#f47a20",
+            stroke: "#ffffff",
+            strokeWidth: 2,
+          }}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  ) : (
+    <Empty />
+  )}
+</div>
+
+
+
+        {/* CHART LEGEND */}
+
         <div className="chart-key">
-          <span>
-            <i className="bg-[#f47a20]" />
-            Masih terbuka <b>{monthlyOpen}</b>
-          </span>
-          <span>
-            <i className="bg-[#65b96f]" />
-            Sudah ditutup <b>{monthlyClosed}</b>
-          </span>
-        </div>
+  <span>
+    <i className="bg-[#f47a20]" />
+    Status Open <b>{monthlyOpen}</b>
+  </span>
+
+  <span>
+    <i className="bg-[#36835a]" />
+    Close <b>{monthlyClosed}</b>
+  </span>
+</div>
       </Panel>
+
+      {/* REPEATED UNITS */}
+
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
@@ -159,36 +428,54 @@ export function PrimaryDashboardCharts({
           <span>Unit / kontraktor</span>
           <span>Outstanding</span>
         </div>
+
         <div className="repeat-list">
           {repeatUnits.slice(0, 8).map((item, index) => (
-            <div className="repeat-row" key={`${item.name}-${item.company}`}>
+            <div
+              className="repeat-row"
+              key={`${item.name}-${item.company}`}
+            >
               <span className="repeat-rank">
                 {String(index + 1).padStart(2, "0")}
               </span>
+
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3">
-                  <b className="truncate">{item.name}</b>
+                  <b className="truncate">
+                    {item.name}
+                  </b>
+
                   <strong>{item.outstanding}</strong>
                 </div>
+
                 <p>
                   {item.company} · terakhir {item.last}
                 </p>
+
                 <div className="repeat-track">
                   <i
                     style={{
-                      width: `${Math.max(8, (item.outstanding / Math.max(1, ...repeatUnits.map((unit) => unit.outstanding))) * 100)}%`,
+                      width: `${Math.max(
+                        8,
+                        (item.outstanding / maxOutstanding) * 100
+                      )}%`,
                     }}
                   />
                 </div>
               </div>
             </div>
           ))}
+
           {!repeatUnits.length && <Empty />}
         </div>
       </Panel>
     </>
   );
 }
+
+// ============================================================
+// HORIZONTAL BAR CHART
+// ============================================================
 
 function HorizontalBars({
   data,
@@ -199,34 +486,57 @@ function HorizontalBars({
   color?: string;
   suffix?: string;
 }) {
-  if (!data.length) return <Empty />;
+  if (!data.length) {
+    return <Empty />;
+  }
+
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={data}
         layout="vertical"
-        margin={{ left: 0, right: 30, top: 4, bottom: 0 }}
+        margin={{
+          left: 0,
+          right: 30,
+          top: 4,
+          bottom: 0,
+        }}
       >
         <CartesianGrid
           stroke="#dce3e0"
           strokeDasharray="3 5"
           horizontal={false}
         />
+
         <XAxis
           type="number"
-          tick={{ fill: "#6f7e79", fontSize: 9 }}
+          tick={{
+            fill: "#6f7e79",
+            fontSize: 9,
+          }}
           axisLine={false}
           tickLine={false}
         />
+
         <YAxis
           type="category"
           dataKey="name"
           width={86}
-          tick={{ fill: "#35443f", fontSize: 9 }}
+          tick={{
+            fill: "#35443f",
+            fontSize: 9,
+          }}
           axisLine={false}
           tickLine={false}
         />
-        <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: "#17231f" }} />
+
+        <Tooltip
+          contentStyle={tooltipStyle}
+          itemStyle={{
+            color: "#17231f",
+          }}
+        />
+
         <Bar
           dataKey="value"
           name={suffix ? `Nilai ${suffix}` : "Temuan"}
@@ -237,7 +547,8 @@ function HorizontalBars({
             position: "right",
             fill: "#35443f",
             fontSize: 9,
-            formatter: (value: unknown) => `${value}${suffix}`,
+            formatter: (value: unknown) =>
+              `${value}${suffix}`,
           }}
         />
       </BarChart>
@@ -245,19 +556,38 @@ function HorizontalBars({
   );
 }
 
+// ============================================================
+// SUPPORTING DASHBOARD CHARTS
+// ============================================================
+
 export function SupportingDashboardCharts({
   aging,
   companyRate,
   category,
   section,
-}: Pick<Props, "aging" | "companyRate" | "category" | "section">) {
-  const totalAging = aging.reduce((sum, item) => sum + item.value, 0);
+}: Pick<
+  Props,
+  "aging" | "companyRate" | "category" | "section"
+>) {
+  const totalAging = aging.reduce(
+    (sum, item) => sum + item.value,
+    0
+  );
+
   return (
     <section className="command-support-grid">
-      <Panel title="Aging outstanding" note="Umur temuan aktif">
+      {/* AGING OUTSTANDING */}
+
+      <Panel
+        title="Aging outstanding"
+        note="Umur temuan aktif"
+      >
         <div className="mini-chart-wrap">
           {totalAging ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
               <PieChart>
                 <Pie
                   data={aging}
@@ -270,49 +600,94 @@ export function SupportingDashboardCharts({
                   {aging.map((_, index) => (
                     <Cell
                       key={index}
-                      fill={palette[(index + 2) % palette.length]}
+                      fill={
+                        palette[
+                          (index + 2) % palette.length
+                        ]
+                      }
                     />
                   ))}
                 </Pie>
+
                 <Tooltip contentStyle={tooltipStyle} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
             <Empty />
           )}
+
           <div className="donut-total">
             <b>{totalAging}</b>
             <span>aktif</span>
           </div>
         </div>
+
         <div className="mini-legend">
           {aging.map((item, index) => (
             <span key={item.name}>
               <i
-                style={{ background: palette[(index + 2) % palette.length] }}
+                style={{
+                  background:
+                    palette[
+                      (index + 2) % palette.length
+                    ],
+                }}
               />
+
               {item.name}
+
               <b>{item.value}</b>
             </span>
           ))}
         </div>
       </Panel>
+
+      {/* CONTRACTOR CLOSURE RATE */}
+
       <Panel
         title="Closure rate kontraktor"
         note={`${companyRate.length} kontraktor · selesai terhadap seluruh temuan`}
       >
-        <div style={{ height: `${Math.max(205, companyRate.length * 34)}px` }}>
-          <HorizontalBars data={companyRate} suffix="%" />
+        <div
+          style={{
+            height: `${Math.max(
+              205,
+              companyRate.length * 34
+            )}px`,
+          }}
+        >
+          <HorizontalBars
+            data={companyRate}
+            suffix="%"
+          />
         </div>
       </Panel>
-      <Panel title="Kategori dominan" note="Sumber temuan terbesar">
+
+      {/* DOMINANT CATEGORY */}
+
+      <Panel
+        title="Kategori dominan"
+        note="Sumber temuan terbesar"
+      >
         <div className="h-[205px]">
-          <HorizontalBars data={category.slice(0, 6)} color="#f47a20" />
+          <HorizontalBars
+            data={category.slice(0, 6)}
+            color="#f47a20"
+          />
         </div>
       </Panel>
-      <Panel title="Distribusi section" note="Sebaran area hauling">
+
+      {/* SECTION DISTRIBUTION */}
+
+      <Panel
+        title="Distribusi section"
+        note="Sebaran area hauling"
+      >
         <div className="h-[205px]">
-          <HorizontalBars data={section.slice(0, 6)} color="#efb83f" />
+          <HorizontalBars
+            data={section.slice(0, 6)}
+            color="#efb83f"
+          />
         </div>
       </Panel>
     </section>
