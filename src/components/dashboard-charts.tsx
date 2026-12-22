@@ -13,6 +13,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  AreaChart,
+  Area,
 } from "recharts";
 
 export type Point = {
@@ -89,69 +91,104 @@ export function PrimaryDashboardCharts({
   return (
     <>
       <Panel
-        title="Open vs Close"
-        note="Status saat ini menurut bulan temuan"
-        className="command-primary-chart"
-      >
-        <div className="h-[310px] lg:h-[340px]">
-          {monthly.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={monthly}
-                margin={{ left: -18, right: 8, top: 14, bottom: 4 }}
-              >
-                <CartesianGrid
-                  stroke="#dce3e0"
-                  strokeDasharray="3 5"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: "#6f7e79", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: "#6f7e79", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  itemStyle={{ color: "#17231f" }}
-                />
-                <Line
-                  dataKey="open"
-                  name="Open"
-                  fill="#df6b22"
-                  strokeWidth={2}
-            dot={{ r: 3 }}
-                />
-                <Line
-                  dataKey="closed"
-                  name="Close"
-                  fill="#36835a"
-                  strokeWidth={2}
-            dot={{ r: 3 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <Empty />
-          )}
-        </div>
-        <div className="chart-key">
-          <span>
-            <i className="bg-[#f47a20]" />
-            Status Open <b>{monthlyOpen}</b>
-          </span>
-          <span>
-            <i className="bg-[#65b96f]" />
-            Close <b>{monthlyClosed}</b>
-          </span>
-        </div>
-      </Panel>
+  title="Open vs Close"
+  note="Status saat ini menurut bulan temuan"
+  className="command-primary-chart"
+>
+  <div className="h-[310px] lg:h-[340px]">
+    {monthly.length ? (
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={monthly}
+          margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
+        >
+          {/* Definisi gradasi modern di bawah garis */}
+          <defs>
+            <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#f47a20" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="#f47a20" stopOpacity={0.0} />
+            </linearGradient>
+            <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#36835a" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="#36835a" stopOpacity={0.0} />
+            </linearGradient>
+          </defs>
+
+          <CartesianGrid
+            stroke="#e6ece9"
+            strokeDasharray="4 4"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="name"
+            tick={{ fill: "#6f7e79", fontSize: 11, fontWeight: 500 }}
+            axisLine={false}
+            tickLine={false}
+            dy={8}
+          />
+          <YAxis
+            tick={{ fill: "#6f7e79", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+          />
+          <Tooltip
+            cursor={{ stroke: "#cbd5e1", strokeWidth: 1, strokeDasharray: "4 4" }}
+            contentStyle={{
+              ...tooltipStyle,
+              borderRadius: "10px",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
+              padding: "10px 14px",
+            }}
+            itemStyle={{ color: "#17231f", fontWeight: 600, fontSize: "12px" }}
+            labelStyle={{ color: "#6f7e79", marginBottom: "4px", fontSize: "11px" }}
+          />
+
+          {/* Garis Open (Oranye Modern) */}
+          <Area
+            type="monotone"
+            dataKey="open"
+            name="Open"
+            stroke="#f47a20"
+            strokeWidth={2.5}
+            fillOpacity={1}
+            fill="url(#gradOpen)"
+            dot={{ r: 3.5, fill: "#ffffff", stroke: "#f47a20", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "#f47a20", stroke: "#ffffff", strokeWidth: 2 }}
+          />
+
+          {/* Garis Close (Hijau Modern) */}
+          <Area
+            type="monotone"
+            dataKey="closed"
+            name="Close"
+            stroke="#36835a"
+            strokeWidth={2.5}
+            fillOpacity={1}
+            fill="url(#gradClosed)"
+            dot={{ r: 3.5, fill: "#ffffff", stroke: "#36835a", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "#36835a", stroke: "#ffffff", strokeWidth: 2 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    ) : (
+      <Empty />
+    )}
+  </div>
+
+  {/* Legend disinkronkan warnanya dengan garis grafik */}
+  <div className="chart-key">
+    <span>
+      <i className="bg-[#f47a20]" />
+      Status Open <b>{monthlyOpen}</b>
+    </span>
+    <span>
+      <i className="bg-[#36835a]" />
+      Close <b>{monthlyClosed}</b>
+    </span>
+  </div>
+</Panel>
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
