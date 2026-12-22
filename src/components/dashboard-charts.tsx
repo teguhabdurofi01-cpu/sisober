@@ -49,6 +49,37 @@ const tooltipStyle = {
 };
 const palette = ["#f47a20", "#65b96f", "#efb83f", "#7f78a8", "#d95649"];
 
+const chartData = useMemo(() => {
+  return monthly.map((item) => ({
+    ...item,
+    openDisplay: item.open === 0 ? null : item.open,
+    isZeroOpen: item.open === 0,
+  }));
+}, [monthly]);
+
+const renderClosedDot = (props: any) => {
+  const { cx, cy, payload } = props;
+  if (cx == null || cy == null) return null;
+
+  if (payload.isZeroOpen) {
+    return (
+      <g key={`dot-merged-${payload.name}`}>
+        {/* Ring luar oranye tipis menandakan Open = 0 menyatu di titik ini */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={5.5}
+          fill="#ffffff"
+          stroke="#f47a20"
+          strokeWidth={1.5}
+          strokeDasharray="2 1"
+        />
+        {/* Inti hijau menandakan semua status sudah Close */}
+        <circle cx={cx} cy={cy} r={3} fill="#36835a" />
+      </g>
+    );
+  }
+  
 function Panel({
   title,
   note,
@@ -70,6 +101,15 @@ function Panel({
       </header>
       {children}
     </section>
+    <circle
+      key={`dot-closed-${payload.name}`}
+      cx={cx}
+      cy={cy}
+      r={3.5}
+      fill="#ffffff"
+      stroke="#36835a"
+      strokeWidth={2}
+    />
   );
 }
 
@@ -91,104 +131,133 @@ export function PrimaryDashboardCharts({
   return (
     <>
       <Panel
-  title="Open vs Close"
-  note="Status saat ini menurut bulan temuan"
-  className="command-primary-chart"
->
-  <div className="h-[310px] lg:h-[340px]">
-    {monthly.length ? (
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={monthly}
-          margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
-        >
-          {/* Definisi gradasi modern di bawah garis */}
-          <defs>
-            <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#f47a20" stopOpacity={0.28} />
-              <stop offset="95%" stopColor="#f47a20" stopOpacity={0.0} />
-            </linearGradient>
-            <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#36835a" stopOpacity={0.28} />
-              <stop offset="95%" stopColor="#36835a" stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
+    title="Open vs Close"
+    note="Status saat ini menurut bulan temuan"
+    className="command-primary-chart"
+  >
+    <div className="h-[310px] lg:h-[340px]">
+      {chartData.length ? (
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={chartData}
+            margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
+          >
+            <defs>
+              <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#f47a20" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#f47a20" stopOpacity={0.0} />
+              </linearGradient>
+              <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#36835a" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#36835a" stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
 
-          <CartesianGrid
-            stroke="#e6ece9"
-            strokeDasharray="4 4"
-            vertical={false}
-          />
-          <XAxis
-            dataKey="name"
-            tick={{ fill: "#6f7e79", fontSize: 11, fontWeight: 500 }}
-            axisLine={false}
-            tickLine={false}
-            dy={8}
-          />
-          <YAxis
-            tick={{ fill: "#6f7e79", fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            allowDecimals={false}
-          />
-          <Tooltip
-            cursor={{ stroke: "#cbd5e1", strokeWidth: 1, strokeDasharray: "4 4" }}
-            contentStyle={{
-              ...tooltipStyle,
-              borderRadius: "10px",
-              border: "1px solid #e2e8f0",
-              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
-              padding: "10px 14px",
-            }}
-            itemStyle={{ color: "#17231f", fontWeight: 600, fontSize: "12px" }}
-            labelStyle={{ color: "#6f7e79", marginBottom: "4px", fontSize: "11px" }}
-          />
+            <CartesianGrid
+              stroke="#e6ece9"
+              strokeDasharray="4 4"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="name"
+              tick={{ fill: "#6f7e79", fontSize: 11, fontWeight: 500 }}
+              axisLine={false}
+              tickLine={false}
+              dy={8}
+            />
+            <YAxis
+              tick={{ fill: "#6f7e79", fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              cursor={{
+                stroke: "#cbd5e1",
+                strokeWidth: 1,
+                strokeDasharray: "4 4",
+              }}
+              contentStyle={{
+                ...tooltipStyle,
+                borderRadius: "10px",
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
+                padding: "10px 14px",
+              }}
+              // Pastikan Tooltip tetap menampilkan angka 0 untuk Open meskipun garisnya disembunyikan
+              formatter={(value: any, name: string, item: any) => {
+                if (name === "Open") {
+                  return [item.payload.open, "Status Open"];
+                }
+                return [value, "Close"];
+              }}
+              itemStyle={{ color: "#17231f", fontWeight: 600, fontSize: "12px" }}
+              labelStyle={{
+                color: "#6f7e79",
+                marginBottom: "4px",
+                fontSize: "11px",
+              }}
+            />
 
-          {/* Garis Open (Oranye Modern) */}
-          <Area
-            type="monotone"
-            dataKey="open"
-            name="Open"
-            stroke="#f47a20"
-            strokeWidth={2.5}
-            fillOpacity={1}
-            fill="url(#gradOpen)"
-            dot={{ r: 3.5, fill: "#ffffff", stroke: "#f47a20", strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: "#f47a20", stroke: "#ffffff", strokeWidth: 2 }}
-          />
+            {/* Garis Close (Selalu tampil sebagai garis utama, menyatu saat Open = 0) */}
+            <Area
+              type="monotone"
+              dataKey="closed"
+              name="Close"
+              stroke="#36835a"
+              strokeWidth={2.5}
+              fillOpacity={1}
+              fill="url(#gradClosed)"
+              dot={renderClosedDot}
+              activeDot={{
+                r: 6,
+                fill: "#36835a",
+                stroke: "#ffffff",
+                strokeWidth: 2,
+              }}
+            />
 
-          {/* Garis Close (Hijau Modern) */}
-          <Area
-            type="monotone"
-            dataKey="closed"
-            name="Close"
-            stroke="#36835a"
-            strokeWidth={2.5}
-            fillOpacity={1}
-            fill="url(#gradClosed)"
-            dot={{ r: 3.5, fill: "#ffffff", stroke: "#36835a", strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: "#36835a", stroke: "#ffffff", strokeWidth: 2 }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    ) : (
-      <Empty />
-    )}
-  </div>
+            {/* Garis Open (Hanya muncul & berjarak saat angka Open > 0) */}
+            <Area
+              type="monotone"
+              dataKey="openDisplay"
+              name="Open"
+              stroke="#f47a20"
+              strokeWidth={2.5}
+              connectNulls={false} // Putus otomatis saat open === 0 agar tidak menumpuk di bawah
+              fillOpacity={1}
+              fill="url(#gradOpen)"
+              dot={{
+                r: 4,
+                fill: "#ffffff",
+                stroke: "#f47a20",
+                strokeWidth: 2,
+              }}
+              activeDot={{
+                r: 6,
+                fill: "#f47a20",
+                stroke: "#ffffff",
+                strokeWidth: 2,
+              }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      ) : (
+        <Empty />
+      )}
+    </div>
 
-  {/* Legend disinkronkan warnanya dengan garis grafik */}
-  <div className="chart-key">
-    <span>
-      <i className="bg-[#f47a20]" />
-      Status Open <b>{monthlyOpen}</b>
-    </span>
-    <span>
-      <i className="bg-[#36835a]" />
-      Close <b>{monthlyClosed}</b>
-    </span>
-  </div>
-</Panel>
+    <div className="chart-key">
+      <span>
+        <i className="bg-[#f47a20]" />
+        Status Open <b>{monthlyOpen}</b>
+      </span>
+      <span>
+        <i className="bg-[#36835a]" />
+        Close <b>{monthlyClosed}</b>
+      </span>
+    </div>
+  </Panel>
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
