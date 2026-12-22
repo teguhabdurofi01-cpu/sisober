@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ReactNode, ReactElement } from "react";
+import type { ReactNode } from "react";
 
 import {
   LineChart,
@@ -52,9 +52,6 @@ type Props = {
   monthly: MonthlyPoint[];
   repeatUnits: RepeatUnit[];
 };
-
-// Recharts SVG dot return type
-type SvgDotRenderer = (props: any) => ReactElement<SVGElement>;
 
 // ============================================================
 // CONSTANTS
@@ -125,6 +122,7 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
+
   // ----------------------------------------------------------
   // MONTHLY TOTALS
   // ----------------------------------------------------------
@@ -141,124 +139,31 @@ export function PrimaryDashboardCharts({
 
   // ----------------------------------------------------------
   // CHART DATA PROCESSING
+  // Close and Open are combined into one continuous series
   // ----------------------------------------------------------
 
- const chartData = useMemo(() => {
-  return monthly.flatMap((item, index) => [
-    {
-      x: index * 2,
-      month: item.name,
-      status: "Close",
-      value: item.closed,
-    },
-    {
-      x: index * 2 + 1,
-      month: item.name,
-      status: "Open",
-      value: item.open,
-    },
-  ]);
-}, [monthly]);
+  const chartData = useMemo(() => {
+    return monthly.flatMap((item, index) => [
+      {
+        x: index * 2,
+        month: item.name,
+        status: "Close",
+        value: item.closed,
+      },
+      {
+        x: index * 2 + 1,
+        month: item.name,
+        status: "Open",
+        value: item.open,
+      },
+    ]);
+  }, [monthly]);
 
-const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
-
-  // ----------------------------------------------------------
-  // CUSTOM CLOSED DOT
-  // ----------------------------------------------------------
-
-  const renderClosedDot: SvgDotRenderer = (props) => {
-    const { cx, cy, payload } = props;
-
-    if (cx == null || cy == null) {
-      return <g />;
-    }
-
-    // Special marker when Open = 0
-    if (payload?.isZeroOpen) {
-      return (
-        <g>
-          <circle
-            cx={cx}
-            cy={cy}
-            r={5}
-            fill="#ffffff"
-            stroke="#f47a20"
-            strokeWidth={1.6}
-            strokeDasharray="2 1.5"
-          />
-
-          <circle
-            cx={cx}
-            cy={cy}
-            r={2.8}
-            fill="#36835a"
-          />
-        </g>
-      );
-    }
-
-    // Normal closed marker
-    return (
-      <circle
-        cx={cx}
-        cy={cy}
-        r={3.5}
-        fill="#ffffff"
-        stroke="#36835a"
-        strokeWidth={2}
-      />
-    );
-  };
-
-  // ----------------------------------------------------------
-  // CUSTOM OPEN DOT + ORIGINAL VALUE LABEL
-  // ----------------------------------------------------------
-
-  const renderOpenDotWithLabel: SvgDotRenderer = (props) => {
-    const { cx, cy, payload } = props;
-
-    if (
-      cx == null ||
-      cy == null ||
-      payload?.isZeroOpen
-    ) {
-      return <g />;
-    }
-
-    return (
-      <g>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={3.5}
-          fill="#ffffff"
-          stroke="#f47a20"
-          strokeWidth={2}
-        />
-
-        <rect
-          x={cx - 10}
-          y={cy + 6}
-          width={20}
-          height={14}
-          rx={4}
-          fill="#ffffff"
-          fillOpacity={0.9}
-        />
-
-        <text
-          x={cx}
-          y={cy + 16}
-          textAnchor="middle"
-          fill="#d95d0b"
-          fontSize={10}
-          fontWeight={700}
-        >
-          {payload.open}
-        </text>
-      </g>
-    );
-  };
+  // Month labels centered between Close and Open
+  const monthTicks = useMemo(
+    () => monthly.map((_, index) => index * 2 + 0.5),
+    [monthly]
+  );
 
   // ----------------------------------------------------------
   // REPEATED UNIT PROCESSING
@@ -282,139 +187,143 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
         note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
-        
 
-<div className="h-[310px] lg:h-[340px]">
-  {chartData.length > 0 ? (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart
-        data={chartData}
-        margin={{
-          left: -18,
-          right: 14,
-          top: 20,
-          bottom: 8,
-        }}
-      >
-        <CartesianGrid
-          stroke="#e6ece9"
-          strokeDasharray="4 4"
-          vertical={false}
-        />
-
-        <XAxis
-          type="number"
-          dataKey="x"
-          domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
-          ticks={monthTicks}
-          tickFormatter={(value) => {
-            const index = Math.floor(value / 2);
-            return monthly[index]?.name ?? "";
-          }}
-          tick={{
-            fill: "#6f7e79",
-            fontSize: 11,
-          }}
-          axisLine={false}
-          tickLine={false}
-          dy={8}
-        />
-
-        <YAxis
-          tick={{
-            fill: "#6f7e79",
-            fontSize: 11,
-          }}
-          axisLine={false}
-          tickLine={false}
-          allowDecimals={false}
-        />
-
-        <Tooltip
-          contentStyle={tooltipStyle}
-          labelFormatter={(_, payload) => {
-            const point = payload?.[0]?.payload;
-
-            return point
-              ? `${point.month} - ${point.status}`
-              : "";
-          }}
-          formatter={(value, _, item) => [
-            value,
-            item.payload.status,
-          ]}
-        />
-
-        <Line
-          type="linear"
-          dataKey="value"
-          name="Temuan"
-          stroke="#36835a"
-          strokeWidth={2.5}
-          connectNulls
-          dot={(props: any) => {
-            const { cx, cy, payload } = props;
-
-            if (cx == null || cy == null) {
-              return <g />;
-            }
-
-            const isOpen = payload.status === "Open";
-
-            return (
-              <g>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isOpen ? 4.5 : 4}
-                  fill={isOpen ? "#f47a20" : "#36835a"}
-                  stroke="#ffffff"
-                  strokeWidth={1.5}
+        <div className="h-[310px] lg:h-[340px]">
+          {chartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={chartData}
+                margin={{
+                  left: -18,
+                  right: 14,
+                  top: 20,
+                  bottom: 8,
+                }}
+              >
+                <CartesianGrid
+                  stroke="#e6ece9"
+                  strokeDasharray="4 4"
+                  vertical={false}
                 />
 
-                <text
-                  x={cx}
-                  y={cy + (isOpen ? 17 : -10)}
-                  textAnchor="middle"
-                  fill={isOpen ? "#d95d0b" : "#36835a"}
-                  fontSize={10}
-                  fontWeight={700}
-                >
-                  {payload.value}
-                </text>
-              </g>
-            );
-          }}
-          activeDot={{
-            r: 6,
-            fill: "#f47a20",
-            stroke: "#ffffff",
-            strokeWidth: 2,
-          }}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  ) : (
-    <Empty />
-  )}
-</div>
+                <XAxis
+                  type="number"
+                  dataKey="x"
+                  domain={[
+                    -0.5,
+                    Math.max(0.5, monthly.length * 2 - 0.5),
+                  ]}
+                  ticks={monthTicks}
+                  tickFormatter={(value) => {
+                    const index = Math.floor(value / 2);
+                    return monthly[index]?.name ?? "";
+                  }}
+                  tick={{
+                    fill: "#6f7e79",
+                    fontSize: 11,
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                  dy={8}
+                />
 
+                <YAxis
+                  tick={{
+                    fill: "#6f7e79",
+                    fontSize: 11,
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
 
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  labelFormatter={(_, payload) => {
+                    const point = payload?.[0]?.payload;
+
+                    return point
+                      ? `${point.month} - ${point.status}`
+                      : "";
+                  }}
+                  formatter={(value, _, item) => [
+                    value,
+                    item.payload.status,
+                  ]}
+                />
+
+                {/* ONE CONTINUOUS LINE */}
+
+                <Line
+                  type="linear"
+                  dataKey="value"
+                  name="Temuan"
+                  stroke="#36835a"
+                  strokeWidth={2.5}
+                  connectNulls
+                  dot={(props: any) => {
+                    const { cx, cy, payload } = props;
+
+                    if (cx == null || cy == null) {
+                      return <g />;
+                    }
+
+                    const isOpen = payload.status === "Open";
+
+                    return (
+                      <g>
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={isOpen ? 4.5 : 4}
+                          fill={isOpen ? "#f47a20" : "#36835a"}
+                          stroke="#ffffff"
+                          strokeWidth={1.5}
+                        />
+
+                        <text
+                          x={cx}
+                          y={cy + (isOpen ? 17 : -10)}
+                          textAnchor="middle"
+                          fill={isOpen ? "#d95d0b" : "#36835a"}
+                          fontSize={10}
+                          fontWeight={700}
+                        >
+                          {payload.value}
+                        </text>
+                      </g>
+                    );
+                  }}
+                  activeDot={{
+                    r: 6,
+                    fill: "#f47a20",
+                    stroke: "#ffffff",
+                    strokeWidth: 2,
+                  }}
+                  isAnimationActive={false}
+                />
+
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <Empty />
+          )}
+        </div>
 
         {/* CHART LEGEND */}
 
         <div className="chart-key">
-  <span>
-    <i className="bg-[#f47a20]" />
-    Status Open <b>{monthlyOpen}</b>
-  </span>
+          <span>
+            <i className="bg-[#f47a20]" />
+            Status Open <b>{monthlyOpen}</b>
+          </span>
 
-  <span>
-    <i className="bg-[#36835a]" />
-    Close <b>{monthlyClosed}</b>
-  </span>
-</div>
+          <span>
+            <i className="bg-[#36835a]" />
+            Close <b>{monthlyClosed}</b>
+          </span>
+        </div>
+
       </Panel>
 
       {/* REPEATED UNITS */}
@@ -569,6 +478,7 @@ export function SupportingDashboardCharts({
   Props,
   "aging" | "companyRate" | "category" | "section"
 >) {
+
   const totalAging = aging.reduce(
     (sum, item) => sum + item.value,
     0
@@ -576,6 +486,7 @@ export function SupportingDashboardCharts({
 
   return (
     <section className="command-support-grid">
+
       {/* AGING OUTSTANDING */}
 
       <Panel
@@ -690,6 +601,7 @@ export function SupportingDashboardCharts({
           />
         </div>
       </Panel>
+
     </section>
   );
 }
