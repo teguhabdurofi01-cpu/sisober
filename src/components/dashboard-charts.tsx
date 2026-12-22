@@ -86,122 +86,70 @@ export function PrimaryDashboardCharts({
 
   return (
     <>
-      
-<Panel
-  title="Open vs Close"
-  note="Monthly finding performance · Status temuan per bulan"
-  className="command-primary-chart command-open-close"
->
-  <div className="open-close-summary">
-    <div className="open-close-stat">
-      <div className="open-close-stat-label">
-        <span className="open-dot" />
-        OPEN FINDINGS
-      </div>
-      <strong>{monthlyOpen.toLocaleString("id-ID")}</strong>
-      <small>Masih membutuhkan tindak lanjut</small>
-    </div>
-
-    <div className="open-close-stat">
-      <div className="open-close-stat-label">
-        <span className="closed-dot" />
-        CLOSED FINDINGS
-      </div>
-      <strong>{monthlyClosed.toLocaleString("id-ID")}</strong>
-      <small>Temuan berhasil diselesaikan</small>
-    </div>
-  </div>
-
-  <div className="h-[310px] lg:h-[340px]">
-    {monthly.length ? (
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={monthly}
-          barGap={8}
-          barCategoryGap="30%"
-          margin={{ left: -18, right: 12, top: 20, bottom: 4 }}
-        >
-          <defs>
-            <linearGradient id="openGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#fb923c" />
-              <stop offset="100%" stopColor="#ea580c" />
-            </linearGradient>
-            <linearGradient id="closedGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#4ade80" />
-              <stop offset="100%" stopColor="#15803d" />
-            </linearGradient>
-          </defs>
-
-          <CartesianGrid
-            stroke="#e8eeeb"
-            strokeDasharray="4 6"
-            vertical={false}
-          />
-
-          <XAxis
-            dataKey="name"
-            tick={{ fill: "#788780", fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            dy={10}
-          />
-
-          <YAxis
-            tick={{ fill: "#788780", fontSize: 10 }}
-            axisLine={false}
-            tickLine={false}
-            allowDecimals={false}
-            width={35}
-          />
-
-          <Tooltip
-            cursor={{ fill: "#f1f5f3", radius: 8 }}
-            contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #e2e8e5",
-              borderRadius: 12,
-              padding: "12px 16px",
-              boxShadow: "0 12px 30px rgba(15,40,30,.10)",
-              fontSize: 12,
-            }}
-            labelStyle={{
-              color: "#17231f",
-              fontWeight: 700,
-              marginBottom: 6,
-            }}
-          />
-
-          <Bar
-            dataKey="open"
-            name="Open"
-            fill="url(#openGradient)"
-            radius={[7, 7, 0, 0]}
-            maxBarSize={30}
-          />
-
-          <Bar
-            dataKey="closed"
-            name="Closed"
-            fill="url(#closedGradient)"
-            radius={[7, 7, 0, 0]}
-            maxBarSize={30}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    ) : (
-      <Empty />
-    )}
-  </div>
-
-  <div className="open-close-footer">
-    <span> <i className="open-dot" /> Open </span>
-    <span> <i className="closed-dot" /> Closed </span>
-    <span className="open-close-total">
-      Total: {(monthlyOpen + monthlyClosed).toLocaleString("id-ID")}
-    </span>
-  </div>
-</Panel>
-
+      <Panel
+        title="Terbuka vs ditutup"
+        note="Status saat ini menurut bulan temuan"
+        className="command-primary-chart"
+      >
+        <div className="h-[310px] lg:h-[340px]">
+          {monthly.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthly}
+                margin={{ left: -18, right: 8, top: 14, bottom: 4 }}
+              >
+                <CartesianGrid
+                  stroke="#dce3e0"
+                  strokeDasharray="3 5"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fill: "#6f7e79", fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: "#6f7e79", fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: "#17231f" }}
+                />
+                <Bar
+                  dataKey="open"
+                  name="Masih terbuka"
+                  fill="#df6b22"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={22}
+                />
+                <Bar
+                  dataKey="closed"
+                  name="Sudah ditutup"
+                  fill="#36835a"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={22}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <Empty />
+          )}
+        </div>
+        <div className="chart-key">
+          <span>
+            <i className="bg-[#f47a20]" />
+            Masih terbuka <b>{monthlyOpen}</b>
+          </span>
+          <span>
+            <i className="bg-[#65b96f]" />
+            Sudah ditutup <b>{monthlyClosed}</b>
+          </span>
+        </div>
+      </Panel>
       <Panel
         title="Unit berulang"
         note="Prioritas inspeksi mendalam"
