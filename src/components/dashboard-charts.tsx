@@ -204,7 +204,9 @@ const chartData = useMemo(() => {
   // ----------------------------------------------------------
 
   
-const renderOpenDotWithLabel = (props: any) => {
+const renderOpenDotWithLabel = (
+  props: any
+): React.ReactElement | null => {
   const { cx, cy, payload } = props;
 
   if (cx == null || cy == null) return null;
@@ -343,41 +345,20 @@ const renderOpenDotWithLabel = (props: any) => {
                 />
 
                 <Tooltip
-                  cursor={{
-                    stroke: "#cbd5e1",
-                    strokeWidth: 1,
-                    strokeDasharray: "4 4",
-                  }}
-                  contentStyle={{
-                    ...tooltipStyle,
-                    borderRadius: 10,
-                    border: "1px solid #e2e8f0",
-                    boxShadow:
-                      "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
-                    padding: "10px 14px",
-                  }}
-                  formatter={(
-  value: any,
-  name: string | number | undefined,
-  item: any
-) => {
-  if (name === "Open") {
-    return [item.payload.open, "Status Open"];
-  }
+  cursor={{
+    stroke: "#cbd5e1",
+    strokeWidth: 1,
+    strokeDasharray: "4 4",
+  }}
+  contentStyle={tooltipStyle}
+  formatter={(value, name, item) => {
+    if (name === "Open") {
+      return [item.payload.open, "Status Open"];
+    }
 
-  return [item.payload.closed, "Close"];
-}}
-                  itemStyle={{
-                    color: "#17231f",
-                    fontWeight: 600,
-                    fontSize: 12,
-                  }}
-                  labelStyle={{
-                    color: "#6f7e79",
-                    marginBottom: 4,
-                    fontSize: 11,
-                  }}
-                />
+    return [item.payload.closed, "Close"];
+  }}
+/>
 
 <Area
   type="monotone"
