@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo } from "react";
@@ -135,24 +136,36 @@ export function PrimaryDashboardCharts({
   // Chart Data Processing
   // ----------------------------------------------------------
 
-  
+  const chartData = useMemo(() => {
+    const maxVal = Math.max(
+      ...monthly.map((item) =>
+        Math.max(item.closed, item.open)
+      ),
+      1
+    );
 
-const chartData = useMemo(() => {
-  return monthly.map((item) => {
-    const visualOpenPos =
-      item.closed > 0
-        ? item.closed * 0.98
-        : 0;
+    const tightGap = Math.max(
+      3,
+      Math.round(maxVal * 0.03)
+    );
 
-    return {
-      ...item,
-      isZeroOpen: item.open === 0,
-      visualOpenPos,
-    };
-  });
-}, [monthly]);
+    return monthly.map((item) => {
+      const isZeroOpen = item.open === 0;
 
+      const visualOpenPos = isZeroOpen
+        ? null
+        : Math.max(
+            1,
+            item.closed - (tightGap + item.open * 0.2)
+          );
 
+      return {
+        ...item,
+        isZeroOpen,
+        visualOpenPos,
+      };
+    });
+  }, [monthly]);
 
   // ----------------------------------------------------------
   // Custom Closed Dot
@@ -203,53 +216,51 @@ const chartData = useMemo(() => {
   // Custom Open Dot + Original Value Label
   // ----------------------------------------------------------
 
-  
-const renderOpenDotWithLabel = (
-  props: any
-): React.ReactElement | null => {
-  const { cx, cy, payload } = props;
+  const renderOpenDotWithLabel = (props: any) => {
+    const { cx, cy, payload } = props;
 
-  if (cx == null || cy == null) return null;
+    if (
+      cx == null ||
+      cy == null ||
+      payload.isZeroOpen
+    ) {
+      return null;
+    }
 
-  return (
-    <g key={`dot-open-${payload.name}`}>
-      <circle
-        cx={cx}
-        cy={cy}
-        r={3.5}
-        fill="#ffffff"
-        stroke="#f47a20"
-        strokeWidth={2}
-      />
+    return (
+      <g key={`dot-open-${payload.name}`}>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={3.5}
+          fill="#ffffff"
+          stroke="#f47a20"
+          strokeWidth={2}
+        />
 
-      {payload.open > 0 && (
-        <>
-          <rect
-            x={cx - 10}
-            y={cy + 6}
-            width={20}
-            height={14}
-            rx={4}
-            fill="#ffffff"
-            fillOpacity={0.9}
-          />
+        <rect
+          x={cx - 10}
+          y={cy + 6}
+          width={20}
+          height={14}
+          rx={4}
+          fill="#ffffff"
+          fillOpacity={0.9}
+        />
 
-          <text
-            x={cx}
-            y={cy + 16}
-            textAnchor="middle"
-            fill="#d95d0b"
-            fontSize={10}
-            fontWeight={700}
-          >
-            {payload.open}
-          </text>
-        </>
-      )}
-    </g>
-  );
-};
-
+        <text
+          x={cx}
+          y={cy + 16}
+          textAnchor="middle"
+          fill="#d95d0b"
+          fontSize={10}
+          fontWeight={700}
+        >
+          {payload.open}
+        </text>
+      </g>
+    );
+  };
 
   // ----------------------------------------------------------
   // Render
@@ -345,38 +356,86 @@ const renderOpenDotWithLabel = (
                 />
 
                 <Tooltip
-  cursor={{
-    stroke: "#cbd5e1",
-    strokeWidth: 1,
-    strokeDasharray: "4 4",
-  }}
-  contentStyle={tooltipStyle}
-  formatter={(value, name, item) => {
-    if (name === "Open") {
-      return [item.payload.open, "Status Open"];
-    }
+                  cursor={{
+                    stroke: "#cbd5e1",
+                    strokeWidth: 1,
+                    strokeDasharray: "4 4",
+                  }}
+                  contentStyle={{
+                    ...tooltipStyle,
+                    borderRadius: 10,
+                    border: "1px solid #e2e8f0",
+                    boxShadow:
+                      "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
+                    padding: "10px 14px",
+                  }}
+                  formatter={(
+                    value: any,
+                    name: string,
+                    item: any
+                  ) => {
+                    if (name === "Open") {
+                      return [
+                        item.payload.open,
+                        "Status Open",
+                      ];
+                    }
 
-    return [item.payload.closed, "Close"];
-  }}
-/>
+                    return [
+                      item.payload.closed,
+                      "Close",
+                    ];
+                  }}
+                  itemStyle={{
+                    color: "#17231f",
+                    fontWeight: 600,
+                    fontSize: 12,
+                  }}
+                  labelStyle={{
+                    color: "#6f7e79",
+                    marginBottom: 4,
+                    fontSize: 11,
+                  }}
+                />
 
-<Area
-  type="monotone"
-  dataKey="visualOpenPos"
-  name="Open"
-  stroke="#f47a20"
-  strokeWidth={2.5}
-  connectNulls
-  fill="none"
-  dot={renderOpenDotWithLabel}
-  activeDot={{
-    r: 6,
-    fill: "#f47a20",
-    stroke: "#ffffff",
-    strokeWidth: 2,
-  }}
-/>
+                {/* GREEN AREA - CLOSED */}
 
+                <Area
+                  type="monotone"
+                  dataKey="closed"
+                  name="Close"
+                  stroke="#36835a"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#gradClosed)"
+                  dot={renderClosedDot}
+                  activeDot={{
+                    r: 6,
+                    fill: "#36835a",
+                    stroke: "#ffffff",
+                    strokeWidth: 2,
+                  }}
+                />
+
+                {/* ORANGE AREA - OPEN */}
+
+                <Area
+                  type="monotone"
+                  dataKey="visualOpenPos"
+                  name="Open"
+                  stroke="#f47a20"
+                  strokeWidth={2.5}
+                  connectNulls={false}
+                  fillOpacity={1}
+                  fill="url(#gradOpen)"
+                  dot={renderOpenDotWithLabel}
+                  activeDot={{
+                    r: 6,
+                    fill: "#f47a20",
+                    stroke: "#ffffff",
+                    strokeWidth: 2,
+                  }}
+                />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
