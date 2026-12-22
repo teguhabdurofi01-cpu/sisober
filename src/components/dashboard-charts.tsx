@@ -64,18 +64,16 @@ const renderClosedDot = (props: any) => {
   if (payload.isZeroOpen) {
     return (
       <g key={`dot-merged-${payload.name}`}>
-        {/* Ring luar oranye tipis menandakan Open = 0 menyatu di titik ini */}
         <circle
           cx={cx}
           cy={cy}
-          r={5.5}
+          r={5}
           fill="#ffffff"
           stroke="#f47a20"
           strokeWidth={1.5}
           strokeDasharray="2 1"
         />
-        {/* Inti hijau menandakan semua status sudah Close */}
-        <circle cx={cx} cy={cy} r={3} fill="#36835a" />
+        <circle cx={cx} cy={cy} r={2.8} fill="#36835a" />
       </g>
     );
   }
@@ -134,18 +132,19 @@ export function PrimaryDashboardCharts({
   const monthlyClosed = monthly.reduce((sum, point) => sum + point.closed, 0);
 
   return (
-    <>
-      <Panel
+    <Panel
     title="Open vs Close"
     note="Status saat ini menurut bulan temuan"
     className="command-primary-chart"
   >
-    <div className="h-[310px] lg:h-[340px]">
+    {/* Tinggi container dibuat sedikit lebih compact (260px - 290px) agar jarak vertikal antar garis makin rapat */}
+    <div className="h-[260px] lg:h-[290px]">
       {chartData.length ? (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
-            margin={{ left: -18, right: 12, top: 16, bottom: 4 }}
+            // Margin atas & bawah diperbesar sedikit untuk merapatkan ruang plot garis
+            margin={{ left: -18, right: 12, top: 24, bottom: 12 }}
           >
             <defs>
               <linearGradient id="gradOpen" x1="0" y1="0" x2="0" y2="1">
@@ -171,6 +170,9 @@ export function PrimaryDashboardCharts({
               dy={8}
             />
             <YAxis
+              // scale="sqrt" merapatkan jarak visual antara nilai besar (Close) dan kecil (Open)
+              scale="sqrt"
+              domain={[0, "dataMax + 2"]}
               tick={{ fill: "#6f7e79", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
@@ -189,7 +191,6 @@ export function PrimaryDashboardCharts({
                 boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.08)",
                 padding: "10px 14px",
               }}
-              // Pastikan Tooltip tetap menampilkan angka 0 untuk Open meskipun garisnya disembunyikan
               formatter={(value: any, name: string, item: any) => {
                 if (name === "Open") {
                   return [item.payload.open, "Status Open"];
@@ -204,7 +205,7 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Close (Selalu tampil sebagai garis utama, menyatu saat Open = 0) */}
+            {/* Garis Close */}
             <Area
               type="monotone"
               dataKey="closed"
@@ -222,14 +223,14 @@ export function PrimaryDashboardCharts({
               }}
             />
 
-            {/* Garis Open (Hanya muncul & berjarak saat angka Open > 0) */}
+            {/* Garis Open (Berjarak rapat saat > 0, menyatu saat 0) */}
             <Area
               type="monotone"
               dataKey="openDisplay"
               name="Open"
               stroke="#f47a20"
               strokeWidth={2.5}
-              connectNulls={false} // Putus otomatis saat open === 0 agar tidak menumpuk di bawah
+              connectNulls={false}
               fillOpacity={1}
               fill="url(#gradOpen)"
               dot={{
