@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ReactNode, ReactElement } from "react";
+import type { ReactNode } from "react";
 
 import {
   LineChart,
@@ -52,10 +52,6 @@ type Props = {
   monthly: MonthlyPoint[];
   repeatUnits: RepeatUnit[];
 };
-
-// Recharts SVG dot return type
-type SvgDotRenderer = (props: any) => ReactElement<SVGElement>;
-
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -143,7 +139,7 @@ export function PrimaryDashboardCharts({
   // CHART DATA PROCESSING
   // ----------------------------------------------------------
 
- const chartData = useMemo(() => {
+const chartData = useMemo(() => {
   return monthly.flatMap((item, index) => [
     {
       x: index * 2,
@@ -160,7 +156,9 @@ export function PrimaryDashboardCharts({
   ]);
 }, [monthly]);
 
-const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
+const monthTicks = monthly.map(
+  (_, index) => index * 2 + 0.5
+);
 
   // ----------------------------------------------------------
   // CUSTOM CLOSED DOT
@@ -287,113 +285,114 @@ const monthTicks = monthly.map((_, index) => index * 2 + 0.5);
 <div className="h-[310px] lg:h-[340px]">
   {chartData.length > 0 ? (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart
-        data={chartData}
-        margin={{
-          left: -18,
-          right: 14,
-          top: 20,
-          bottom: 8,
-        }}
-      >
-        <CartesianGrid
-          stroke="#e6ece9"
-          strokeDasharray="4 4"
-          vertical={false}
-        />
+      
+<LineChart
+  data={chartData}
+  margin={{
+    left: -18,
+    right: 14,
+    top: 20,
+    bottom: 8,
+  }}
+>
+  <CartesianGrid
+    stroke="#e6ece9"
+    strokeDasharray="4 4"
+    vertical={false}
+  />
 
-        <XAxis
-          type="number"
-          dataKey="x"
-          domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
-          ticks={monthTicks}
-          tickFormatter={(value) => {
-            const index = Math.floor(value / 2);
-            return monthly[index]?.name ?? "";
-          }}
-          tick={{
-            fill: "#6f7e79",
-            fontSize: 11,
-          }}
-          axisLine={false}
-          tickLine={false}
-          dy={8}
-        />
+  <XAxis
+    type="number"
+    dataKey="x"
+    domain={[-0.5, Math.max(0.5, monthly.length * 2 - 0.5)]}
+    ticks={monthTicks}
+    tickFormatter={(value) => {
+      const index = Math.floor(value / 2);
+      return monthly[index]?.name ?? "";
+    }}
+    tick={{
+      fill: "#6f7e79",
+      fontSize: 11,
+    }}
+    axisLine={false}
+    tickLine={false}
+    dy={8}
+  />
 
-        <YAxis
-          tick={{
-            fill: "#6f7e79",
-            fontSize: 11,
-          }}
-          axisLine={false}
-          tickLine={false}
-          allowDecimals={false}
-        />
+  <YAxis
+    tick={{
+      fill: "#6f7e79",
+      fontSize: 11,
+    }}
+    axisLine={false}
+    tickLine={false}
+    allowDecimals={false}
+  />
 
-        <Tooltip
-          contentStyle={tooltipStyle}
-          labelFormatter={(_, payload) => {
-            const point = payload?.[0]?.payload;
+  <Tooltip
+    contentStyle={tooltipStyle}
+    labelFormatter={(_, payload) => {
+      const point = payload?.[0]?.payload;
 
-            return point
-              ? `${point.month} - ${point.status}`
-              : "";
-          }}
-          formatter={(value, _, item) => [
-            value,
-            item.payload.status,
-          ]}
-        />
+      return point
+        ? `${point.month} - ${point.status}`
+        : "";
+    }}
+    formatter={(value, _, item) => [
+      value,
+      item.payload.status,
+    ]}
+  />
 
-        <Line
-          type="linear"
-          dataKey="value"
-          name="Temuan"
-          stroke="#36835a"
-          strokeWidth={2.5}
-          connectNulls
-          dot={(props: any) => {
-            const { cx, cy, payload } = props;
+  <Line
+    type="linear"
+    dataKey="value"
+    name="Temuan"
+    stroke="#36835a"
+    strokeWidth={2.5}
+    dot={(props: any) => {
+      const { cx, cy, payload } = props;
 
-            if (cx == null || cy == null) {
-              return <g />;
-            }
+      if (cx == null || cy == null) {
+        return <g />;
+      }
 
-            const isOpen = payload.status === "Open";
+      const isOpen = payload.status === "Open";
 
-            return (
-              <g>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isOpen ? 4.5 : 4}
-                  fill={isOpen ? "#f47a20" : "#36835a"}
-                  stroke="#ffffff"
-                  strokeWidth={1.5}
-                />
+      return (
+        <g>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={4.5}
+            fill={isOpen ? "#f47a20" : "#36835a"}
+            stroke="#ffffff"
+            strokeWidth={1.5}
+          />
 
-                <text
-                  x={cx}
-                  y={cy + (isOpen ? 17 : -10)}
-                  textAnchor="middle"
-                  fill={isOpen ? "#d95d0b" : "#36835a"}
-                  fontSize={10}
-                  fontWeight={700}
-                >
-                  {payload.value}
-                </text>
-              </g>
-            );
-          }}
-          activeDot={{
-            r: 6,
-            fill: "#f47a20",
-            stroke: "#ffffff",
-            strokeWidth: 2,
-          }}
-          isAnimationActive={false}
-        />
-      </LineChart>
+          <text
+            x={cx}
+            y={cy + (isOpen ? 17 : -10)}
+            textAnchor="middle"
+            fill={isOpen ? "#d95d0b" : "#36835a"}
+            fontSize={10}
+            fontWeight={700}
+          >
+            {payload.value}
+          </text>
+        </g>
+      );
+    }}
+    activeDot={{
+      r: 6,
+      fill: "#f47a20",
+      stroke: "#ffffff",
+      strokeWidth: 2,
+    }}
+    isAnimationActive={false}
+  />
+</LineChart>
+
     </ResponsiveContainer>
   ) : (
     <Empty />
