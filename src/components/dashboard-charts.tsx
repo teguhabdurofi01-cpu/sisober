@@ -296,27 +296,28 @@ function MonthlyResolutionFlow({
               {/* OPEN LINE */}
 
               <Line
-                type="monotone"
-                dataKey="open"
-                name="Open"
-                stroke="#F47A20"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                dot={{
-                  r: 4,
-                  fill: "#F47A20",
-                  stroke: "#FFFFFF",
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 7,
-                  fill: "#F47A20",
-                  stroke: "#FFFFFF",
-                  strokeWidth: 3,
-                }}
-                animationDuration={1200}
-              />
+  type="monotone"
+  dataKey="open"
+  name="Open"
+  stroke="#F47A20"
+  strokeWidth={2.5}
+  strokeLinecap="round"
+  strokeLinejoin="round"
+  dot={{
+    r: 5,
+    fill: "#F47A20",
+    stroke: "#FFFFFF",
+    strokeWidth: 2,
+  }}
+  activeDot={{
+    r: 7,
+    fill: "#F47A20",
+    stroke: "#FFFFFF",
+    strokeWidth: 3,
+  }}
+  connectNulls
+  isAnimationActive
+/>
             </AreaChart>
           </ResponsiveContainer>
         ) : (
