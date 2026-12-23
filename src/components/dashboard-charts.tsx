@@ -5,18 +5,19 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import {
+  LineChart,
+  Line,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  Area,
 } from "recharts";
 
 // ============================================================
@@ -57,7 +58,15 @@ type Props = {
 // CONSTANTS
 // ============================================================
 
-const PALETTE = [
+const tooltipStyle = {
+  background: "#ffffff",
+  border: "1px solid #d8dfdc",
+  borderRadius: 7,
+  color: "#17231f",
+  boxShadow: "0 18px 40px rgba(25,55,42,.14)",
+};
+
+const palette = [
   "#f47a20",
   "#65b96f",
   "#efb83f",
@@ -65,27 +74,8 @@ const PALETTE = [
   "#d95649",
 ];
 
-const COLORS = {
-  open: "#F59E0B",
-  closed: "#10B981",
-  grid: "#E8EEEB",
-  text: "#87958f",
-  orange: "#f47a20",
-  green: "#65b96f",
-  yellow: "#efb83f",
-};
-
-const TOOLTIP_STYLE = {
-  background: "#ffffff",
-  border: "1px solid #E2E8F0",
-  borderRadius: 12,
-  color: "#17231f",
-  boxShadow: "0 12px 30px rgba(15, 23, 42, 0.10)",
-  padding: "10px 14px",
-};
-
 // ============================================================
-// SHARED COMPONENTS
+// PANEL COMPONENT
 // ============================================================
 
 function Panel({
@@ -113,290 +103,14 @@ function Panel({
   );
 }
 
+// ============================================================
+// EMPTY STATE
+// ============================================================
+
 function Empty() {
   return (
     <div className="grid h-full place-items-center text-xs text-white/35">
       Belum ada data pada cakupan ini.
-    </div>
-  );
-}
-
-// ============================================================
-// PREMIUM OPEN VS CLOSE CHART
-// ============================================================
-
-function OpenCloseChart({
-  data,
-}: {
-  data: MonthlyPoint[];
-}) {
-  const monthlyOpen = useMemo(
-    () => data.reduce((sum, item) => sum + item.open, 0),
-    [data]
-  );
-
-  const monthlyClosed = useMemo(
-    () => data.reduce((sum, item) => sum + item.closed, 0),
-    [data]
-  );
-
-  const latest = data.length > 0 ? data[data.length - 1] : null;
-
-  const formatNumber = (value: number) =>
-    new Intl.NumberFormat("id-ID").format(value);
-
-  return (
-    <div className="space-y-5">
-      {/* SUMMARY CARDS */}
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="group rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-amber-700">
-              Open Findings
-            </p>
-
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            </span>
-          </div>
-
-          <strong className="mt-2 block text-2xl font-bold tracking-tight text-amber-600">
-            {formatNumber(monthlyOpen)}
-          </strong>
-
-          <p className="mt-1 text-[10px] text-amber-700/70">
-            Total monthly open records
-          </p>
-        </div>
-
-        <div className="group rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-emerald-700">
-              Closed Findings
-            </p>
-
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-          </div>
-
-          <strong className="mt-2 block text-2xl font-bold tracking-tight text-emerald-600">
-            {formatNumber(monthlyClosed)}
-          </strong>
-
-          <p className="mt-1 text-[10px] text-emerald-700/70">
-            Total monthly closed records
-          </p>
-        </div>
-      </div>
-
-      {/* LATEST PERIOD */}
-
-      {latest && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Latest reporting period
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-slate-700">
-              {latest.name}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-[10px] text-amber-600">Open</p>
-              <p className="text-sm font-bold text-amber-600">
-                {formatNumber(latest.open)}
-              </p>
-            </div>
-
-            <div className="h-8 w-px bg-slate-200" />
-
-            <div className="text-right">
-              <p className="text-[10px] text-emerald-600">Close</p>
-              <p className="text-sm font-bold text-emerald-600">
-                {formatNumber(latest.closed)}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* CHART */}
-
-      <div className="h-[300px] w-full sm:h-[340px] lg:h-[370px]">
-        {data.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={data}
-              margin={{
-                top: 16,
-                right: 12,
-                left: -18,
-                bottom: 5,
-              }}
-            >
-              <defs>
-                <linearGradient
-                  id="sisoberCloseLine"
-                  x1="0"
-                  y1="0"
-                  x2="1"
-                  y2="0"
-                >
-                  <stop offset="0%" stopColor="#059669" />
-                  <stop offset="100%" stopColor="#34D399" />
-                </linearGradient>
-
-                <linearGradient
-                  id="sisoberOpenLine"
-                  x1="0"
-                  y1="0"
-                  x2="1"
-                  y2="0"
-                >
-                  <stop offset="0%" stopColor="#D97706" />
-                  <stop offset="100%" stopColor="#FBBF24" />
-                </linearGradient>
-              </defs>
-
-              <CartesianGrid
-                vertical={false}
-                stroke={COLORS.grid}
-                strokeDasharray="4 6"
-              />
-
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                dy={12}
-                tick={{
-                  fill: COLORS.text,
-                  fontSize: 11,
-                  fontWeight: 500,
-                }}
-              />
-
-              <YAxis
-                domain={[0, "auto"]}
-                allowDecimals={false}
-                axisLine={false}
-                tickLine={false}
-                width={42}
-                tick={{
-                  fill: COLORS.text,
-                  fontSize: 10,
-                }}
-              />
-
-              <Tooltip
-                cursor={{
-                  stroke: "#CBD5E1",
-                  strokeDasharray: "4 5",
-                  strokeOpacity: 0.8,
-                }}
-                contentStyle={TOOLTIP_STYLE}
-                labelStyle={{
-                  color: "#64748B",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  marginBottom: 7,
-                }}
-                itemStyle={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: "3px 0",
-                }}
-                formatter={(value, name) => [
-                  formatNumber(Number(value ?? 0)),
-                  name === "closed" ? "Close" : "Open",
-                ]}
-              />
-
-              {/* CLOSE TREND */}
-
-              <Line
-                type="monotone"
-                dataKey="closed"
-                name="Close"
-                stroke="url(#sisoberCloseLine)"
-                strokeWidth={3.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                dot={{
-                  r: 3.5,
-                  fill: "#FFFFFF",
-                  stroke: COLORS.closed,
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 7,
-                  fill: COLORS.closed,
-                  stroke: "#FFFFFF",
-                  strokeWidth: 3,
-                }}
-                animationDuration={1400}
-                animationEasing="ease-out"
-              />
-
-              {/* OPEN TREND */}
-
-              <Line
-                type="monotone"
-                dataKey="open"
-                name="Open"
-                stroke="url(#sisoberOpenLine)"
-                strokeWidth={2.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                dot={{
-                  r: 4,
-                  fill: "#FFFFFF",
-                  stroke: COLORS.open,
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 7,
-                  fill: COLORS.open,
-                  stroke: "#FFFFFF",
-                  strokeWidth: 3,
-                }}
-                animationDuration={1200}
-                animationEasing="ease-out"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        ) : (
-          <Empty />
-        )}
-      </div>
-
-      {/* LEGEND AND FOOTER */}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <div className="flex items-center gap-5">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-300" />
-            <span className="text-xs font-medium text-slate-500">
-              Open
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-300" />
-            <span className="text-xs font-medium text-slate-500">
-              Close
-            </span>
-          </div>
-        </div>
-
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-          Monthly Performance
-        </span>
-      </div>
     </div>
   );
 }
@@ -409,14 +123,426 @@ export function PrimaryDashboardCharts({
   monthly,
   repeatUnits,
 }: Pick<Props, "monthly" | "repeatUnits">) {
+
+  // ----------------------------------------------------------
+  // MONTHLY TOTALS
+  // ----------------------------------------------------------
+
+  const monthlyOpen = monthly.reduce(
+    (sum, point) => sum + point.open,
+    0
+  );
+
+  const monthlyClosed = monthly.reduce(
+    (sum, point) => sum + point.closed,
+    0
+  );
+
+  // ----------------------------------------------------------
+  // CHART DATA PROCESSING
+  // Close and Open are combined into one continuous series
+  // ----------------------------------------------------------
+
+  const chartData = useMemo(() => {
+    return monthly.flatMap((item, index) => [
+      {
+        x: index * 2,
+        month: item.name,
+        status: "Close",
+        value: item.closed,
+      },
+      {
+        x: index * 2 + 1,
+        month: item.name,
+        status: "Open",
+        value: item.open,
+      },
+    ]);
+  }, [monthly]);
+
+  // Month labels centered between Close and Open
+  const monthTicks = useMemo(
+    () => monthly.map((_, index) => index * 2 + 0.5),
+    [monthly]
+  );
+
+  // ----------------------------------------------------------
+  // REPEATED UNIT PROCESSING
+  // ----------------------------------------------------------
+
+  const maxOutstanding = Math.max(
+    1,
+    ...repeatUnits.map((unit) => unit.outstanding)
+  );
+
+  // ----------------------------------------------------------
+  // RENDER
+  // ----------------------------------------------------------
+
   return (
     <>
+      {/* OPEN VS CLOSE CHART */}
+
       <Panel
         title="Open vs Close"
-        note="Monthly finding performance and resolution trends"
+        note="Status saat ini menurut bulan temuan"
         className="command-primary-chart"
       >
-        <OpenCloseChart data={monthly} />
+
+        
+
+<div className="relative">
+  <div className="h-[310px] lg:h-[350px]">
+    {chartData.length > 0 ? (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={chartData}
+          margin={{
+            left: -18,
+            right: 18,
+            top: 28,
+            bottom: 10,
+          }}
+        >
+          <defs>
+            {/* LINE GRADIENT */}
+            <linearGradient
+              id="openCloseGradient"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <stop offset="0%" stopColor="#36b879" />
+              <stop offset="50%" stopColor="#9be7b5" />
+              <stop offset="100%" stopColor="#36b879" />
+            </linearGradient>
+
+            {/* AREA GRADIENT */}
+            <linearGradient
+              id="openCloseArea"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop
+                offset="0%"
+                stopColor="#36b879"
+                stopOpacity={0.20}
+              />
+              <stop
+                offset="65%"
+                stopColor="#36b879"
+                stopOpacity={0.05}
+              />
+              <stop
+                offset="100%"
+                stopColor="#36b879"
+                stopOpacity={0}
+              />
+            </linearGradient>
+          </defs>
+
+          {/* GRID */}
+          <CartesianGrid
+            stroke="#94a39c"
+            strokeOpacity={0.15}
+            strokeDasharray="3 6"
+            vertical={false}
+          />
+
+          {/* MONTH AXIS */}
+          <XAxis
+            type="number"
+            dataKey="x"
+            domain={[
+              -0.5,
+              Math.max(0.5, monthly.length * 2 - 0.5),
+            ]}
+            ticks={monthTicks}
+            tickFormatter={(value) => {
+              const index = Math.floor(value / 2);
+              return monthly[index]?.name ?? "";
+            }}
+            tick={{
+              fill: "#87958f",
+              fontSize: 11,
+              fontWeight: 600,
+            }}
+            axisLine={false}
+            tickLine={false}
+            dy={12}
+          />
+
+          {/* VALUE AXIS */}
+          <YAxis
+            tick={{
+              fill: "#87958f",
+              fontSize: 10,
+            }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            width={38}
+          />
+
+          {/* PREMIUM TOOLTIP */}
+          <Tooltip
+            cursor={{
+              stroke: "#36b879",
+              strokeWidth: 1,
+              strokeDasharray: "4 5",
+              strokeOpacity: 0.55,
+            }}
+            contentStyle={{
+              background: "rgba(19, 32, 27, 0.96)",
+              border: "1px solid rgba(119, 224, 160, 0.22)",
+              borderRadius: 16,
+              color: "#ffffff",
+              padding: "13px 16px",
+              boxShadow: "0 15px 40px rgba(0,0,0,0.24)",
+              backdropFilter: "blur(14px)",
+            }}
+            labelStyle={{
+              color: "#a9c6b5",
+              fontSize: 11,
+              fontWeight: 600,
+              marginBottom: 7,
+            }}
+            itemStyle={{
+              color: "#ffffff",
+              fontSize: 13,
+              fontWeight: 700,
+            }}
+            labelFormatter={(_, payload) => {
+              const point = payload?.[0]?.payload;
+
+              return point
+                ? `${point.month} · ${point.status}`
+                : "";
+            }}
+            formatter={(value, _, item) => [
+              value,
+              item.payload.status,
+            ]}
+          />
+
+          {/* AREA FILL */}
+          <Area
+            type="linear"
+            dataKey="value"
+            stroke="none"
+            fill="url(#openCloseArea)"
+            connectNulls
+            isAnimationActive={false}
+          />
+
+          {/* OUTER NEON GLOW */}
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke="#36b879"
+            strokeWidth={12}
+            strokeOpacity={0.10}
+            dot={false}
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+          />
+
+          {/* SECONDARY GLOW */}
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke="#36b879"
+            strokeWidth={6}
+            strokeOpacity={0.16}
+            dot={false}
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+          />
+
+          {/* MAIN CONTINUOUS LINE */}
+          <Line
+            type="linear"
+            dataKey="value"
+            name="Temuan"
+            stroke="url(#openCloseGradient)"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            connectNulls
+            dot={(props: any) => {
+              const { cx, cy, payload } = props;
+
+              if (cx == null || cy == null) {
+                return <g />;
+              }
+
+              const isOpen = payload.status === "Open";
+              const color = isOpen
+                ? "#ff913d"
+                : "#36b879";
+
+              const labelY = cy + (isOpen ? 27 : -17);
+
+              return (
+                <g>
+                  {/* MARKER HALO */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={11}
+                    fill={color}
+                    fillOpacity={0.12}
+                  />
+
+                  {/* OUTER RING */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={6}
+                    fill="#ffffff"
+                    fillOpacity={0.95}
+                  />
+
+                  {/* INNER POINT */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={3.8}
+                    fill={color}
+                  />
+
+                  {/* VALUE BACKGROUND */}
+                  <rect
+                    x={cx - 13}
+                    y={labelY - 10}
+                    width={26}
+                    height={18}
+                    rx={6}
+                    fill="#ffffff"
+                    fillOpacity={0.92}
+                  />
+
+                  {/* VALUE */}
+                  <text
+                    x={cx}
+                    y={labelY + 2}
+                    textAnchor="middle"
+                    fill={color}
+                    fontSize={10}
+                    fontWeight={800}
+                  >
+                    {payload.value}
+                  </text>
+                </g>
+              );
+            }}
+            activeDot={{
+              r: 7,
+              fill: "#ff913d",
+              stroke: "#ffffff",
+              strokeWidth: 3,
+            }}
+            isAnimationActive={true}
+            animationDuration={1100}
+            animationEasing="ease-out"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    ) : (
+      <Empty />
+    )}
+  </div>
+</div>
+
+{/* PREMIUM LEGEND */}
+<div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+  <div className="flex flex-wrap items-center gap-5">
+    <span className="flex items-center gap-2">
+      <span className="h-2.5 w-2.5 rounded-full bg-[#ff913d] shadow-[0_0_10px_rgba(255,145,61,0.45)]" />
+      <span className="text-xs font-medium text-[#87958f]">
+        Open
+      </span>
+      <b className="text-sm font-bold text-[#f47a20]">
+        {monthlyOpen}
+      </b>
+    </span>
+
+    <span className="flex items-center gap-2">
+      <span className="h-2.5 w-2.5 rounded-full bg-[#36b879] shadow-[0_0_10px_rgba(54,184,121,0.45)]" />
+      <span className="text-xs font-medium text-[#87958f]">
+        Close
+      </span>
+      <b className="text-sm font-bold text-[#36b879]">
+        {monthlyClosed}
+      </b>
+    </span>
+  </div>
+
+  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#87958f]">
+    Monthly Performance
+  </span>
+</div>
+
+
+
+      </Panel>
+
+      {/* REPEATED UNITS */}
+
+      <Panel
+        title="Unit berulang"
+        note="Prioritas inspeksi mendalam"
+        className="command-repeat-panel"
+      >
+        <div className="repeat-table-head">
+          <span>Unit / kontraktor</span>
+          <span>Outstanding</span>
+        </div>
+
+        <div className="repeat-list">
+          {repeatUnits.slice(0, 8).map((item, index) => (
+            <div
+              className="repeat-row"
+              key={`${item.name}-${item.company}`}
+            >
+              <span className="repeat-rank">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+
+              <div className="min-w-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <b className="truncate">
+                    {item.name}
+                  </b>
+
+                  <strong>{item.outstanding}</strong>
+                </div>
+
+                <p>
+                  {item.company} · terakhir {item.last}
+                </p>
+
+                <div className="repeat-track">
+                  <i
+                    style={{
+                      width: `${Math.max(
+                        8,
+                        (item.outstanding / maxOutstanding) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {!repeatUnits.length && <Empty />}
+        </div>
       </Panel>
     </>
   );
@@ -428,7 +554,7 @@ export function PrimaryDashboardCharts({
 
 function HorizontalBars({
   data,
-  color = COLORS.green,
+  color = "#65b96f",
   suffix = "",
 }: {
   data: Point[];
@@ -480,7 +606,7 @@ function HorizontalBars({
         />
 
         <Tooltip
-          contentStyle={TOOLTIP_STYLE}
+          contentStyle={tooltipStyle}
           itemStyle={{
             color: "#17231f",
           }}
@@ -496,7 +622,8 @@ function HorizontalBars({
             position: "right",
             fill: "#35443f",
             fontSize: 9,
-            formatter: (value: unknown) => `${value}${suffix}`,
+            formatter: (value: unknown) =>
+              `${value}${suffix}`,
           }}
         />
       </BarChart>
@@ -517,13 +644,15 @@ export function SupportingDashboardCharts({
   Props,
   "aging" | "companyRate" | "category" | "section"
 >) {
-  const totalAging = useMemo(
-    () => aging.reduce((sum, item) => sum + item.value, 0),
-    [aging]
+
+  const totalAging = aging.reduce(
+    (sum, item) => sum + item.value,
+    0
   );
 
   return (
     <section className="command-support-grid">
+
       {/* AGING OUTSTANDING */}
 
       <Panel
@@ -531,8 +660,11 @@ export function SupportingDashboardCharts({
         note="Umur temuan aktif"
       >
         <div className="mini-chart-wrap">
-          {totalAging > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
+          {totalAging ? (
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
               <PieChart>
                 <Pie
                   data={aging}
@@ -542,15 +674,19 @@ export function SupportingDashboardCharts({
                   outerRadius={66}
                   paddingAngle={2}
                 >
-                  {aging.map((item, index) => (
+                  {aging.map((_, index) => (
                     <Cell
-                      key={item.name}
-                      fill={PALETTE[(index + 2) % PALETTE.length]}
+                      key={index}
+                      fill={
+                        palette[
+                          (index + 2) % palette.length
+                        ]
+                      }
                     />
                   ))}
                 </Pie>
 
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Tooltip contentStyle={tooltipStyle} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -568,11 +704,15 @@ export function SupportingDashboardCharts({
             <span key={item.name}>
               <i
                 style={{
-                  background: PALETTE[(index + 2) % PALETTE.length],
+                  background:
+                    palette[
+                      (index + 2) % palette.length
+                    ],
                 }}
               />
 
               {item.name}
+
               <b>{item.value}</b>
             </span>
           ))}
@@ -587,7 +727,10 @@ export function SupportingDashboardCharts({
       >
         <div
           style={{
-            height: `${Math.max(205, companyRate.length * 34)}px`,
+            height: `${Math.max(
+              205,
+              companyRate.length * 34
+            )}px`,
           }}
         >
           <HorizontalBars
@@ -606,7 +749,7 @@ export function SupportingDashboardCharts({
         <div className="h-[205px]">
           <HorizontalBars
             data={category.slice(0, 6)}
-            color={COLORS.orange}
+            color="#f47a20"
           />
         </div>
       </Panel>
@@ -620,10 +763,11 @@ export function SupportingDashboardCharts({
         <div className="h-[205px]">
           <HorizontalBars
             data={section.slice(0, 6)}
-            color={COLORS.yellow}
+            color="#efb83f"
           />
         </div>
       </Panel>
+
     </section>
   );
 }
