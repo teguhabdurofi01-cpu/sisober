@@ -126,6 +126,7 @@ function Empty() {
 // MONTHLY RESOLUTION TOOLTIP
 // ============================================================
 
+
 function MonthlyResolutionTooltip({
   active,
   payload,
@@ -149,138 +150,65 @@ function MonthlyResolutionTooltip({
   );
 
   return (
-    <div className="min-w-[180px] rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl">
-      <p className="mb-3 border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <div className="min-w-[170px] rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl">
+      <p className="mb-3 border-b border-slate-100 pb-2 text-xs font-bold text-slate-600">
         {label}
       </p>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-8">
-          <span className="flex items-center gap-2 text-sm text-slate-500">
+          <span className="flex items-center gap-2 text-xs text-slate-500">
             <span className="h-2 w-2 rounded-full bg-orange-500" />
             Open
           </span>
-
-          <span className="text-sm font-bold text-orange-600">
+          <strong className="text-sm text-orange-600">
             {open.toLocaleString("id-ID")}
-          </span>
+          </strong>
         </div>
 
         <div className="flex items-center justify-between gap-8">
-          <span className="flex items-center gap-2 text-sm text-slate-500">
+          <span className="flex items-center gap-2 text-xs text-slate-500">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             Close
           </span>
-
-          <span className="text-sm font-bold text-emerald-600">
+          <strong className="text-sm text-emerald-600">
             {closed.toLocaleString("id-ID")}
-          </span>
+          </strong>
         </div>
       </div>
     </div>
   );
 }
 
-// ============================================================
-// MONTHLY RESOLUTION FLOW
-// ============================================================
-
 function MonthlyResolutionFlow({
   monthly,
 }: {
   monthly: MonthlyPoint[];
 }) {
-  const totalOpen = monthly.reduce(
-    (sum, item) => sum + Number(item.open || 0),
-    0
-  );
-
-  const totalClosed = monthly.reduce(
-    (sum, item) => sum + Number(item.closed || 0),
-    0
-  );
-
-  const totalRecords = totalOpen + totalClosed;
-
-  const closeShare =
-    totalRecords > 0
-      ? (totalClosed / totalRecords) * 100
-      : 0;
-
   return (
     <section className="command-panel command-primary-chart">
       <div className="command-panel-head">
         <div>
-          <h3>Monthly Resolution Flow</h3>
-          <p>
-            Monthly overview of finding Open and Close performance
-          </p>
+          <h3>Open vs Close</h3>
+          <p>Monthly finding resolution trend</p>
         </div>
       </div>
 
-      {/* KPI SUMMARY */}
-
-      <div className="grid grid-cols-1 gap-3 px-5 pb-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-orange-100 bg-orange-50/70 p-3">
-          <p className="text-xs font-medium text-orange-700">
-            Total Open
-          </p>
-
-          <p className="mt-1 text-xl font-bold text-orange-600">
-            {totalOpen.toLocaleString("id-ID")}
-          </p>
-
-          <p className="mt-1 text-[10px] text-orange-600/70">
-            Open findings
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3">
-          <p className="text-xs font-medium text-emerald-700">
-            Total Close
-          </p>
-
-          <p className="mt-1 text-xl font-bold text-emerald-600">
-            {totalClosed.toLocaleString("id-ID")}
-          </p>
-
-          <p className="mt-1 text-[10px] text-emerald-600/70">
-            Closed findings
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <p className="text-xs font-medium text-slate-500">
-            Close Share
-          </p>
-
-          <p className="mt-1 text-xl font-bold text-slate-800">
-            {closeShare.toFixed(1)}%
-          </p>
-
-          <p className="mt-1 text-[10px] text-slate-400">
-            From total records
-          </p>
-        </div>
-      </div>
-
-      {/* AREA CHART */}
-
-      <div className="h-[280px] w-full px-3 pb-4">
+      <div className="h-[310px] w-full px-3 pb-3 lg:h-[350px]">
         {monthly.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={monthly}
               margin={{
-                top: 12,
-                right: 18,
+                top: 18,
+                right: 20,
                 left: -18,
-                bottom: 0,
+                bottom: 5,
               }}
             >
               <defs>
                 <linearGradient
-                  id="closeGradient"
+                  id="monthlyCloseGradient"
                   x1="0"
                   y1="0"
                   x2="0"
@@ -288,21 +216,20 @@ function MonthlyResolutionFlow({
                 >
                   <stop
                     offset="0%"
-                    stopColor={COLORS.closed}
-                    stopOpacity={0.28}
+                    stopColor="#36B879"
+                    stopOpacity={0.30}
                   />
-
                   <stop
-                    offset="95%"
-                    stopColor={COLORS.closed}
+                    offset="100%"
+                    stopColor="#36B879"
                     stopOpacity={0.015}
                   />
                 </linearGradient>
               </defs>
 
               <CartesianGrid
-                stroke="#E9EEF2"
-                strokeDasharray="4 5"
+                stroke="#DCE5E0"
+                strokeDasharray="3 6"
                 vertical={false}
               />
 
@@ -311,10 +238,12 @@ function MonthlyResolutionFlow({
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fill: "#94A3B8",
+                  fill: "#71817A",
                   fontSize: 11,
+                  fontWeight: 500,
                 }}
                 dy={10}
+                interval="preserveStartEnd"
               />
 
               <YAxis
@@ -323,7 +252,7 @@ function MonthlyResolutionFlow({
                 axisLine={false}
                 tickLine={false}
                 tick={{
-                  fill: "#94A3B8",
+                  fill: "#71817A",
                   fontSize: 10,
                 }}
                 tickFormatter={(value) =>
@@ -335,8 +264,8 @@ function MonthlyResolutionFlow({
               <Tooltip
                 content={<MonthlyResolutionTooltip />}
                 cursor={{
-                  stroke: "#CBD5E1",
-                  strokeDasharray: "4 4",
+                  stroke: "#94A3B8",
+                  strokeDasharray: "4 5",
                 }}
               />
 
@@ -346,19 +275,20 @@ function MonthlyResolutionFlow({
                 type="monotone"
                 dataKey="closed"
                 name="Close"
-                stroke={COLORS.closed}
+                stroke="#36B879"
                 strokeWidth={3}
-                fill="url(#closeGradient)"
-                activeDot={{
-                  r: 6,
-                  stroke: "#FFFFFF",
-                  strokeWidth: 3,
-                }}
+                fill="url(#monthlyCloseGradient)"
                 dot={{
                   r: 3,
-                  fill: COLORS.closed,
+                  fill: "#36B879",
                   stroke: "#FFFFFF",
                   strokeWidth: 2,
+                }}
+                activeDot={{
+                  r: 7,
+                  fill: "#36B879",
+                  stroke: "#FFFFFF",
+                  strokeWidth: 3,
                 }}
                 animationDuration={1000}
               />
@@ -369,21 +299,23 @@ function MonthlyResolutionFlow({
                 type="monotone"
                 dataKey="open"
                 name="Open"
-                stroke={COLORS.open}
+                stroke="#F47A20"
                 strokeWidth={2.5}
                 strokeLinecap="round"
+                strokeLinejoin="round"
                 dot={{
                   r: 4,
-                  fill: COLORS.open,
+                  fill: "#F47A20",
                   stroke: "#FFFFFF",
                   strokeWidth: 2,
                 }}
                 activeDot={{
-                  r: 6,
+                  r: 7,
+                  fill: "#F47A20",
                   stroke: "#FFFFFF",
                   strokeWidth: 3,
                 }}
-                animationDuration={1000}
+                animationDuration={1200}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -392,19 +324,17 @@ function MonthlyResolutionFlow({
         )}
       </div>
 
-      {/* LEGEND */}
-
-      <div className="flex flex-wrap items-center justify-center gap-6 border-t border-slate-100 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-center gap-6 border-t border-[#EDF1EF] px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-          <span className="text-xs font-medium text-slate-500">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#36B879]" />
+          <span className="text-xs font-medium text-[#71817A]">
             Close
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-          <span className="text-xs font-medium text-slate-500">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F47A20]" />
+          <span className="text-xs font-medium text-[#71817A]">
             Open
           </span>
         </div>
@@ -412,6 +342,7 @@ function MonthlyResolutionFlow({
     </section>
   );
 }
+
 
 // ============================================================
 // PRIMARY DASHBOARD CHARTS
