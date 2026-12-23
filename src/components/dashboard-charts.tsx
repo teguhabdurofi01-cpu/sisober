@@ -493,6 +493,7 @@ export function PrimaryDashboardCharts({
 // HORIZONTAL BAR CHART
 // ============================================================
 
+
 function HorizontalBars({
   data,
   color = "#16A879",
@@ -502,107 +503,84 @@ function HorizontalBars({
   color?: string;
   suffix?: string;
 }) {
-  if (!data.length) {
-    return <Empty />;
-  }
-
-  const maxValue = Math.max(
-    1,
-    ...data.map((item) => Number(item.value) || 0)
-  );
+  if (!data.length) return <Empty />;
 
   const isPercentage = suffix === "%";
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart
-        data={data}
-        layout="vertical"
-        margin={{
-          left: 0,
-          right: 32,
-          top: 5,
-          bottom: 0,
-        }}
-        barCategoryGap="28%"
-      >
-        <CartesianGrid
-          stroke={COLORS.grid}
-          strokeDasharray="4 5"
-          horizontal={false}
-        />
+    <div className="space-y-4">
+      {data.map((item, index) => {
+        const value = Number(item.value) || 0;
+        const percentage = isPercentage
+          ? Math.min(100, Math.max(0, value))
+          : 0;
 
-        <XAxis
-          type="number"
-          domain={isPercentage ? [0, 100] : [0, "auto"]}
-          allowDecimals={false}
-          tick={{
-            fill: COLORS.text,
-            fontSize: 9,
-          }}
-          tickFormatter={(value) =>
-            `${Number(value).toLocaleString("id-ID")}${suffix}`
-          }
-          axisLine={false}
-          tickLine={false}
-        />
+        const barColor = isPercentage
+          ? value >= 80
+            ? "#16A879"
+            : value >= 50
+              ? "#E8B44B"
+              : "#F28A35"
+          : color;
 
-        <YAxis
-          type="category"
-          dataKey="name"
-          width={92}
-          tick={{
-            fill: "#52645B",
-            fontSize: 10,
-            fontWeight: 500,
-          }}
-          axisLine={false}
-          tickLine={false}
-        />
+        return (
+          <div key={`${item.name}-${index}`} className="group">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[10px] font-bold ${
+                    index === 0
+                      ? "bg-[#E5F5EE] text-[#11966C]"
+                      : "bg-[#F1F4F2] text-[#829188]"
+                  }`}
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-        <Tooltip
-          cursor={{ fill: "#F3F7F4" }}
-          contentStyle={tooltipStyle}
-          formatter={(value) => [
-            `${formatNumber(Number(value))}${suffix}`,
-            suffix === "%" ? "Closure rate" : "Temuan",
-          ]}
-          labelStyle={{
-            color: COLORS.dark,
-            fontWeight: 700,
-            fontSize: 12,
-            marginBottom: 5,
-          }}
-        />
+                <span className="truncate text-xs font-semibold text-[#34483D]">
+                  {item.name}
+                </span>
+              </div>
 
-        <Bar
-          dataKey="value"
-          name="Temuan"
-          fill={color}
-          background={{
-            fill: "#F0F4F1",
-            radius: 8,
-          }}
-          radius={[0, 8, 8, 0]}
-          maxBarSize={19}
-          isAnimationActive
-          animationDuration={900}
-          animationEasing="ease-out"
-        >
-          {data.map((item, index) => (
-            <Cell
-              key={`${item.name}-${index}`}
-              fill={color}
-              fillOpacity={
-                1 - (index / Math.max(data.length, 1)) * 0.28
-              }
-            />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+              <div className="shrink-0 text-right">
+                <strong
+                  className="text-sm font-bold tabular-nums"
+                  style={{ color: barColor }}
+                >
+                  {value.toLocaleString("id-ID")}
+                  {suffix}
+                </strong>
+              </div>
+            </div>
+
+            <div className="ml-[38px] h-2.5 overflow-hidden rounded-full bg-[#EDF2EF]">
+              <div
+                className="h-full rounded-full transition-all duration-1000 ease-out"
+                style={{
+                  width: isPercentage
+                    ? `${percentage}%`
+                    : `${Math.min(
+                        100,
+                        (value /
+                          Math.max(
+                            1,
+                            ...data.map((entry) =>
+                              Number(entry.value) || 0
+                            )
+                          )) *
+                          100
+                      )}%`,
+                  background: barColor,
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
+
 
 // ============================================================
 // AGING DONUT
@@ -724,26 +702,75 @@ export function SupportingDashboardCharts({
 
       {/* CONTRACTOR CLOSURE RATE */}
 
-      <Panel
-        title="Closure rate kontraktor"
-        note={`${companyRate.length} kontraktor · persentase penyelesaian temuan`}
-      >
+      
+{/* CONTRACTOR CLOSURE RATE */}
+
+<Panel
+  title="Closure rate kontraktor"
+  note="Contractor performance ranking"
+>
+  <div className="px-4 pb-5 pt-3">
+    {companyRate.length > 0 ? (
+      <>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#91A097]">
+              Contractors evaluated
+            </p>
+            <p className="mt-1 text-xl font-bold text-[#172B24]">
+              {companyRate.length}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#DCEFE5] bg-[#F0F8F3] px-3 py-2">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[#789386]">
+              Performance
+            </p>
+            <p className="mt-0.5 text-xs font-bold text-[#11966C]">
+              Closure rate
+            </p>
+          </div>
+        </div>
+
         <div
+          className="space-y-4"
           style={{
-            height: `${Math.max(
-              220,
-              companyRate.length * 38
-            )}px`,
+            maxHeight: "340px",
+            overflowY: "auto",
+            paddingRight: "5px",
           }}
-          className="px-2 pb-3 pt-2"
         >
           <HorizontalBars
-            data={companyRate}
+            data={[...companyRate].sort(
+              (a, b) => b.value - a.value
+            )}
             suffix="%"
-            color="#16A879"
           />
         </div>
-      </Panel>
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#EDF2EF] pt-3">
+          <span className="flex items-center gap-1.5 text-[10px] text-[#71827A]">
+            <i className="h-2 w-2 rounded-full bg-[#16A879]" />
+            ≥ 80%
+          </span>
+
+          <span className="flex items-center gap-1.5 text-[10px] text-[#71827A]">
+            <i className="h-2 w-2 rounded-full bg-[#E8B44B]" />
+            50–79%
+          </span>
+
+          <span className="flex items-center gap-1.5 text-[10px] text-[#71827A]">
+            <i className="h-2 w-2 rounded-full bg-[#F28A35]" />
+            &lt; 50%
+          </span>
+        </div>
+      </>
+    ) : (
+      <Empty />
+    )}
+  </div>
+</Panel>
+
 
       {/* DOMINANT CATEGORY */}
 
