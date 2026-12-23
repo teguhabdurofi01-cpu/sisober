@@ -586,6 +586,7 @@ function HorizontalBars({
 // AGING DONUT
 // ============================================================
 
+
 function AgingDonut({
   aging,
   totalAging,
@@ -593,80 +594,193 @@ function AgingDonut({
   aging: Point[];
   totalAging: number;
 }) {
+  const agingColors = [
+    "#16A879",
+    "#E8B44B",
+    "#F28A35",
+    "#D9534F",
+    "#8A75C4",
+  ];
+
+  const sortedAging = [...aging].sort(
+    (a, b) => Number(b.value) - Number(a.value)
+  );
+
+  const highest = sortedAging[0];
+
   return (
-    <>
-      <div className="mini-chart-wrap">
-        {totalAging > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={aging}
-                dataKey="value"
-                nameKey="name"
-                innerRadius="61%"
-                outerRadius="84%"
-                paddingAngle={3}
-                cornerRadius={5}
-                stroke="none"
-                animationDuration={1000}
-              >
-                {aging.map((_, index) => (
-                  <Cell
-                    key={`aging-${index}`}
-                    fill={palette[index % palette.length]}
-                  />
-                ))}
-              </Pie>
+    <div className="px-4 pb-5 pt-3">
+      {totalAging > 0 ? (
+        <>
+          {/* DONUT VISUALIZATION */}
 
-              <Tooltip
-                contentStyle={tooltipStyle}
-                formatter={(value, name) => [
-                  formatNumber(Number(value)),
-                  name,
-                ]}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        ) : (
-          <Empty />
-        )}
+          <div className="relative mx-auto h-[225px] w-full max-w-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <defs>
+                  {aging.map((_, index) => (
+                    <filter
+                      key={`aging-shadow-${index}`}
+                      id={`agingShadow${index}`}
+                      x="-30%"
+                      y="-30%"
+                      width="160%"
+                      height="160%"
+                    >
+                      <feDropShadow
+                        dx="0"
+                        dy="2"
+                        stdDeviation="2"
+                        floodOpacity="0.10"
+                      />
+                    </filter>
+                  ))}
+                </defs>
 
-        <div className="donut-total">
-          <b>{formatNumber(totalAging)}</b>
-          <span>aktif</span>
-        </div>
-      </div>
+                <Pie
+                  data={aging}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={68}
+                  outerRadius={94}
+                  paddingAngle={4}
+                  cornerRadius={6}
+                  stroke="none"
+                  animationDuration={1000}
+                >
+                  {aging.map((_, index) => (
+                    <Cell
+                      key={`aging-cell-${index}`}
+                      fill={agingColors[index % agingColors.length]}
+                    />
+                  ))}
+                </Pie>
 
-      <div className="mini-legend">
-        {aging.map((item, index) => {
-          const percentage =
-            totalAging > 0
-              ? (item.value / totalAging) * 100
-              : 0;
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  formatter={(value, name) => [
+                    `${formatNumber(Number(value))} findings`,
+                    name,
+                  ]}
+                />
+              </PieChart>
+            </ResponsiveContainer>
 
-          return (
-            <span key={item.name}>
-              <i
-                style={{
-                  background: palette[index % palette.length],
-                }}
-              />
+            {/* CENTER LABEL */}
 
-              {item.name}
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#91A097]">
+                Outstanding
+              </span>
 
-              <b>
-                {formatNumber(item.value)}
-                <small className="ml-1 font-normal text-[#91A097]">
-                  ({percentage.toFixed(0)}%)
-                </small>
-              </b>
-            </span>
-          );
-        })}
-      </div>
-    </>
+              <strong className="mt-1 text-[30px] font-extrabold tracking-tight text-[#172B24]">
+                {formatNumber(totalAging)}
+              </strong>
+
+              <span className="mt-0.5 text-[10px] font-medium text-[#91A097]">
+                Active findings
+              </span>
+            </div>
+          </div>
+
+          {/* HIGHEST AGING CATEGORY */}
+
+          {highest && (
+            <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#E8EEE9] bg-[#F8FAF9] px-3 py-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#91A097]">
+                  Largest aging segment
+                </p>
+
+                <p className="mt-1 truncate text-xs font-bold text-[#34483D]">
+                  {highest.name}
+                </p>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <strong className="text-lg font-extrabold text-[#172B24]">
+                  {(
+                    (Number(highest.value) / totalAging) *
+                    100
+                  ).toFixed(1)}
+                  %
+                </strong>
+
+                <p className="text-[10px] text-[#91A097]">
+                  {formatNumber(highest.value)} findings
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* AGING DISTRIBUTION */}
+
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#91A097]">
+              Aging distribution
+            </p>
+
+            <p className="text-[10px] text-[#A0ADA5]">
+              By finding count
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {aging.map((item, index) => {
+              const percentage =
+                (Number(item.value) / totalAging) * 100;
+
+              const color =
+                agingColors[index % agingColors.length];
+
+              return (
+                <div key={`${item.name}-${index}`}>
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                        style={{ background: color }}
+                      />
+
+                      <span className="truncate text-xs font-semibold text-[#52645B]">
+                        {item.name}
+                      </span>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <strong className="text-xs font-bold text-[#34483D]">
+                        {formatNumber(item.value)}
+                      </strong>
+
+                      <span className="ml-2 text-[10px] text-[#91A097]">
+                        {percentage.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-2 overflow-hidden rounded-full bg-[#EDF2EF]">
+                    <div
+                      className="h-full rounded-full transition-all duration-1000 ease-out"
+                      style={{
+                        width: `${percentage}%`,
+                        background: color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <Empty />
+      )}
+    </div>
   );
 }
+
 
 // ============================================================
 // SUPPORTING DASHBOARD CHARTS
@@ -688,17 +802,19 @@ export function SupportingDashboardCharts({
 
   return (
     <section className="command-support-grid">
-      {/* AGING OUTSTANDING */}
+      
+{/* AGING OUTSTANDING */}
 
-      <Panel
-        title="Aging outstanding"
-        note="Distribusi umur temuan aktif"
-      >
-        <AgingDonut
-          aging={aging}
-          totalAging={totalAging}
-        />
-      </Panel>
+<Panel
+  title="Aging outstanding"
+  note="Outstanding finding age distribution"
+>
+  <AgingDonut
+    aging={aging}
+    totalAging={totalAging}
+  />
+</Panel>
+
 
       {/* CONTRACTOR CLOSURE RATE */}
 
