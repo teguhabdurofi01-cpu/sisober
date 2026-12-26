@@ -1089,13 +1089,16 @@ console.table(category);
       0
     );
 
+    const sortedSection = [...section].sort(
+      (a, b) => Number(b.value) - Number(a.value)
+    );
+
     return (
       <div className="px-4 pb-4 pt-3">
         {section.length > 0 ? (
-          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_1fr]">
-
+          <div>
             {/* DONUT CHART */}
-            <div className="relative mx-auto h-[230px] w-full max-w-[260px]">
+            <div className="relative mx-auto h-[240px] w-full max-w-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -1104,8 +1107,8 @@ console.table(category);
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={68}
-                    outerRadius={96}
+                    innerRadius={72}
+                    outerRadius={105}
                     paddingAngle={3}
                     cornerRadius={6}
                     stroke="none"
@@ -1163,7 +1166,7 @@ console.table(category);
                   Total Finding
                 </span>
 
-                <span className="mt-1 text-[29px] font-extrabold tracking-tight text-[#263B30]">
+                <span className="mt-1 text-[30px] font-extrabold tracking-tight text-[#263B30]">
                   {total.toLocaleString("id-ID")}
                 </span>
 
@@ -1173,11 +1176,20 @@ console.table(category);
               </div>
             </div>
 
-            {/* SECTION LEGEND */}
-            <div className="min-w-0 space-y-3">
-              {[...section]
-                .sort((a, b) => Number(b.value) - Number(a.value))
-                .map((item) => {
+            {/* SECTION DATA */}
+            <div className="mt-3 border-t border-[#EDF2EF] pt-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-[1.2px] text-[#829188]">
+                  Section Breakdown
+                </span>
+
+                <span className="text-[10px] font-medium text-[#A0AAA4]">
+                  {section.length} sections
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {sortedSection.map((item) => {
                   const originalIndex = section.findIndex(
                     (sectionItem) => sectionItem.name === item.name
                   );
@@ -1188,16 +1200,14 @@ console.table(category);
                         sectionColors.length
                     ];
 
+                  const value = Number(item.value) || 0;
                   const percentage = total
-                    ? (Number(item.value) / total) * 100
+                    ? (value / total) * 100
                     : 0;
 
                   return (
-                    <div
-                      key={item.name}
-                      className="group"
-                    >
-                      <div className="mb-1 flex items-center justify-between gap-2">
+                    <div key={item.name}>
+                      <div className="mb-1.5 flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
@@ -1206,18 +1216,24 @@ console.table(category);
 
                           <span
                             title={item.name}
-                            className="truncate text-[11px] font-medium text-[#63736A]"
+                            className="truncate text-[11px] font-medium text-[#53645A]"
                           >
                             {item.name}
                           </span>
                         </div>
 
-                        <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#34483D]">
-                          {Number(item.value).toLocaleString("id-ID")}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-[10px] tabular-nums text-[#98A69E]">
+                            {percentage.toFixed(1)}%
+                          </span>
+
+                          <span className="min-w-[32px] text-right text-[11px] font-bold tabular-nums text-[#34483D]">
+                            {value.toLocaleString("id-ID")}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="ml-[18px] h-[4px] overflow-hidden rounded-full bg-[#EDF1EE]">
+                      <div className="h-[5px] overflow-hidden rounded-full bg-[#EDF1EE]">
                         <div
                           className="h-full rounded-full transition-all duration-700"
                           style={{
@@ -1226,13 +1242,10 @@ console.table(category);
                           }}
                         />
                       </div>
-
-                      <div className="ml-[18px] mt-1 text-right text-[9px] tabular-nums text-[#A0AAA4]">
-                        {percentage.toFixed(1)}%
-                      </div>
                     </div>
                   );
                 })}
+              </div>
             </div>
           </div>
         ) : (
