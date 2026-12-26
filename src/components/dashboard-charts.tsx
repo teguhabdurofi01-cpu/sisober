@@ -925,90 +925,107 @@ console.table(category);
 
 {/* CONTRACTOR CLOSURE RATE */}
 
+
+{/* CONTRACTOR CLOSURE RATE */}
+
 <Panel
   title="Closure rate kontraktor"
   note="Contractor performance ranking"
 >
-<div className="space-y-1">
-  {[...companyRate]
-    .sort((a, b) => b.value - a.value)
-    .map((item, index) => {
-      const rate = Math.max(
-        0,
-        Math.min(100, Number(item.value) || 0)
-      );
+  <div className="px-4 pb-4 pt-3">
+    {companyRate.length > 0 ? (
+      <>
+        {/* CONTRACTOR RANKING */}
+        <div className="space-y-1">
+          {[...companyRate]
+            .sort((a, b) => b.value - a.value)
+            .map((item, index) => {
+              const rate = Math.max(
+                0,
+                Math.min(100, Number(item.value) || 0)
+              );
 
-      const barColor =
-        rate >= 80
-          ? "#16A879"
-          : rate >= 50
-            ? "#E8B44B"
-            : "#F28A35";
+              const barColor =
+                rate >= 80
+                  ? "#16A879"
+                  : rate >= 50
+                    ? "#E8B44B"
+                    : "#F28A35";
 
-      const isTop = index === 0;
+              const isTop = index === 0;
 
-      return (
-        <div
-          key={`${item.name}-${index}`}
-          className={`rounded-lg px-2.5 py-2 transition-colors ${
-            isTop ? "bg-[#F7F9F8]" : "hover:bg-[#F8FAF9]"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
-              style={{
-                background: isTop ? `${barColor}18` : "#F0F3F1",
-                color: isTop ? barColor : "#8A9890",
-              }}
-            >
-              {String(index + 1).padStart(2, "0")}
-            </span>
-
-            <div className="min-w-0 flex-1">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span
-                  className={`truncate text-[11px] ${
+              return (
+                <div
+                  key={`${item.name}-${index}`}
+                  className={`rounded-lg px-2.5 py-2 transition-colors ${
                     isTop
-                      ? "font-bold text-[#263B30]"
-                      : "font-medium text-[#66756D]"
+                      ? "bg-[#F7F9F8]"
+                      : "hover:bg-[#F8FAF9]"
                   }`}
                 >
-                  {item.name}
-                </span>
+                  <div className="flex items-center gap-2.5">
 
-                <span
-                  className="shrink-0 text-xs font-extrabold tabular-nums"
-                  style={{ color: barColor }}
-                >
-                  {rate}%
-                </span>
-              </div>
+                    {/* RANK */}
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                      style={{
+                        background: isTop
+                          ? `${barColor}18`
+                          : "#F0F3F1",
+                        color: isTop ? barColor : "#8A9890",
+                      }}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
 
-              <div className="h-[5px] overflow-hidden rounded-full bg-[#EAEFEC]">
-                <div
-                  className="h-full rounded-full transition-all duration-700"
-                  style={{
-                    width: `${rate}%`,
-                    background: barColor,
-                  }}
-                />
-              </div>
+                    {/* COMPANY DETAIL */}
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span
+                          className={`truncate text-[11px] ${
+                            isTop
+                              ? "font-bold text-[#263B30]"
+                              : "font-medium text-[#66756D]"
+                          }`}
+                        >
+                          {item.name}
+                        </span>
 
-              <div className="mt-1 flex items-center justify-between">
-                <span className="text-[9px] text-[#98A49D]">
-                  {item.closed ?? 0} closed
-                </span>
-                <span className="text-[9px] text-[#98A49D]">
-                  {item.total ?? 0} total findings
-                </span>
-              </div>
-          </div>
-            </div>
-       
-      );
-    })}
-</div>
+                        <span
+                          className="shrink-0 text-xs font-extrabold tabular-nums"
+                          style={{ color: barColor }}
+                        >
+                          {rate}%
+                        </span>
+                      </div>
+
+                      {/* PROGRESS BAR */}
+                      <div className="h-[5px] overflow-hidden rounded-full bg-[#EAEFEC]">
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${rate}%`,
+                            background: barColor,
+                          }}
+                        />
+                      </div>
+
+                      {/* FINDING DETAIL */}
+                      <div className="mt-1 flex items-center justify-between">
+                        <span className="text-[9px] text-[#98A49D]">
+                          {item.closed ?? 0} closed
+                        </span>
+
+                        <span className="text-[9px] text-[#98A49D]">
+                          {item.total ?? 0} total findings
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
 
         {/* PERFORMANCE LEGEND */}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#EDF2EF] pt-3">
@@ -1033,6 +1050,7 @@ console.table(category);
     )}
   </div>
 </Panel>
+
 
 
 
