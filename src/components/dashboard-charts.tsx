@@ -915,8 +915,9 @@ export function SupportingDashboardCharts({
   Props,
   "aging" | "companyRate" | "category" | "section"
 >) {
-  console.log("CATEGORY TOTAL:", category.length, category);
-console.log("SECTION TOTAL:", section.length, section);
+console.log("TOTAL CATEGORY:", category.length);
+console.table(category);
+  
   const totalAging = aging.reduce(
     (sum, item) => sum + (Number(item.value) || 0),
     0
@@ -1016,7 +1017,7 @@ console.log("SECTION TOTAL:", section.length, section);
 
 <Panel
   title="Kategori dominan"
-  note="Top 10 kategori berdasarkan jumlah temuan"
+  note="Top kategori berdasarkan jumlah temuan"
 >
   <RankedInsightBars
     data={category}
@@ -1028,7 +1029,7 @@ console.log("SECTION TOTAL:", section.length, section);
 
 <Panel
   title="Distribusi section"
-  note="Top 10 section berdasarkan jumlah temuan"
+  note="Top section berdasarkan jumlah temuan"
 >
   <RankedInsightBars
     data={section}
