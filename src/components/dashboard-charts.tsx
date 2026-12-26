@@ -595,6 +595,113 @@ function HorizontalBars({
 }
 
 
+function RankedInsightBars({
+  data,
+  color,
+}: {
+  data: Point[];
+  color: string;
+}) {
+  const sortedData = [...data]
+    .sort((a, b) => Number(b.value) - Number(a.value))
+    .slice(0, 10);
+
+  const maxValue = Math.max(
+    1,
+    ...sortedData.map((item) => Number(item.value) || 0)
+  );
+
+  if (!sortedData.length) return <Empty />;
+
+  return (
+    <div className="space-y-3 px-4 pb-5 pt-3">
+      {sortedData.map((item, index) => {
+        const value = Number(item.value) || 0;
+        const percentage = (value / maxValue) * 100;
+        const isTop = index === 0;
+
+        return (
+          <div
+            key={`${item.name}-${index}`}
+            className={`group rounded-xl border p-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
+              isTop
+                ? "border-[#E5ECE8] bg-[#F8FAF9]"
+                : "border-transparent bg-white hover:border-[#E8EFEB]"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              {/* RANK */}
+
+              <div
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-extrabold"
+                style={{
+                  background: isTop
+                    ? `${color}18`
+                    : "#F1F4F2",
+                  color: isTop ? color : "#91A097",
+                }}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </div>
+
+              {/* NAME AND BAR */}
+
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`truncate text-xs ${
+                        isTop
+                          ? "font-bold text-[#263B30]"
+                          : "font-semibold text-[#52645B]"
+                      }`}
+                    >
+                      {item.name}
+                    </span>
+
+                    {isTop && (
+                      <span
+                        className="shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide"
+                        style={{
+                          background: `${color}18`,
+                          color,
+                        }}
+                      >
+                        Top
+                      </span>
+                    )}
+                  </div>
+
+                  <strong
+                    className="shrink-0 text-sm font-extrabold tabular-nums"
+                    style={{ color: isTop ? color : "#34483D" }}
+                  >
+                    {value.toLocaleString("id-ID")}
+                  </strong>
+                </div>
+
+                {/* PROGRESS */}
+
+                <div className="h-2 overflow-hidden rounded-full bg-[#EDF2EF]">
+                  <div
+                    className="h-full rounded-full transition-all duration-1000 ease-out"
+                    style={{
+                      width: `${percentage}%`,
+                      background: `linear-gradient(90deg, ${color}88, ${color})`,
+                      minWidth: value > 0 ? "4px" : "0",
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+
 // ============================================================
 // AGING DONUT
 // ============================================================
@@ -901,33 +1008,31 @@ export function SupportingDashboardCharts({
 </Panel>
 
 
-      {/* DOMINANT CATEGORY */}
+    
+{/* DOMINANT CATEGORY */}
 
-      <Panel
-        title="Kategori dominan"
-        note="Kategori dengan jumlah temuan tertinggi"
-      >
-        <div className="h-[230px] px-2 pb-3 pt-2">
-          <HorizontalBars
-            data={category.slice(0, 10)}
-            color="#F28A35"
-          />
-        </div>
-      </Panel>
+<Panel
+  title="Kategori dominan"
+  note="Top 10 kategori berdasarkan jumlah temuan"
+>
+  <RankedInsightBars
+    data={category}
+    color="#F28A35"
+  />
+</Panel>
 
-      {/* SECTION DISTRIBUTION */}
+{/* SECTION DISTRIBUTION */}
 
-      <Panel
-        title="Distribusi section"
-        note="Sebaran temuan berdasarkan section"
-      >
-        <div className="h-[230px] px-2 pb-3 pt-2">
-          <HorizontalBars
-            data={section.slice(0, 10)}
-            color="#6385D8"
-          />
-        </div>
-      </Panel>
+<Panel
+  title="Distribusi section"
+  note="Top 10 section berdasarkan jumlah temuan"
+>
+  <RankedInsightBars
+    data={section}
+    color="#6385D8"
+  />
+</Panel>
+
     </section>
   );
 }
