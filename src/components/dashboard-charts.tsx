@@ -9,6 +9,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Cell,
   Line,
   Pie,
@@ -243,7 +244,7 @@ function MonthlyResolutionFlow({
       <div className="h-[320px] w-full px-2 pb-2 pt-3 sm:px-4 lg:h-[370px]">
         {monthly.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
+            <ComposedChart
               data={monthly}
               margin={{
                 top: 16,
@@ -393,7 +394,7 @@ function MonthlyResolutionFlow({
                 animationDuration={1200}
                 animationEasing="ease-out"
               />
-            </AreaChart>
+            </ComposedChart>
           </ResponsiveContainer>
         ) : (
           <Empty />
