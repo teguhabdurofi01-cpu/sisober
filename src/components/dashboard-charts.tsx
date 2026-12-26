@@ -211,12 +211,16 @@ function MonthlyResolutionFlow({
 }: {
   monthly: MonthlyPoint[];
 }) {
+    console.log("MONTHLY FINDING DATA:", monthly);
+
   const maxValue = Math.max(
     1,
     ...monthly.map((item) =>
       Math.max(Number(item.open) || 0, Number(item.closed) || 0)
     )
   );
+
+  
 
   const chartDomain = Math.ceil(maxValue * 1.15);
 
