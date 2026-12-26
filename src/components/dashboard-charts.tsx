@@ -923,7 +923,7 @@ export function SupportingDashboardCharts({
       >
         <div className="h-[230px] px-2 pb-3 pt-2">
           <HorizontalBars
-            data={section.slice(0, 6)}
+            data={section.slice(0, 10)}
             color="#6385D8"
           />
         </div>
