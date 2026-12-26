@@ -690,13 +690,6 @@ function RankedInsightBars({
   );
 }
 
-
-
-// ============================================================
-// AGING DONUT
-// ============================================================
-
-
 function AgingDonut({
   aging,
   totalAging,
@@ -1010,7 +1003,6 @@ console.table(category);
                   {item.total ?? 0} total findings
                 </span>
               </div>
-            </div>
           </div>
         </div>
       );
