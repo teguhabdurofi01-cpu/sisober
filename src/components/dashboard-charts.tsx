@@ -915,6 +915,8 @@ export function SupportingDashboardCharts({
   Props,
   "aging" | "companyRate" | "category" | "section"
 >) {
+  console.log("CATEGORY TOTAL:", category.length, category);
+console.log("SECTION TOTAL:", section.length, section);
   const totalAging = aging.reduce(
     (sum, item) => sum + (Number(item.value) || 0),
     0
@@ -934,8 +936,6 @@ export function SupportingDashboardCharts({
     totalAging={totalAging}
   />
 
-  console.log("CATEGORY TOTAL:", category.length, category);
-console.log("SECTION TOTAL:", section.length, section);
 </Panel>
 
 
