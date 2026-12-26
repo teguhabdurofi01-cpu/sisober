@@ -220,6 +220,10 @@ function MonthlyResolutionFlow({
       Math.max(Number(item.open) || 0, Number(item.closed) || 0)
     )
   );
+  const chartData = monthly.map((item) => ({
+  ...item,
+  openDisplay: Number(item.open) > 0 ? Number(item.open) : null,
+}));
 
   
 
@@ -245,7 +249,7 @@ function MonthlyResolutionFlow({
         {monthly.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
-              data={monthly}
+              data={chartData}
               margin={{
                 top: 16,
                 right: 18,
@@ -370,30 +374,30 @@ function MonthlyResolutionFlow({
               {/* OPEN LINE */}
 
               <Line
-                type="monotone"
-                dataKey="open"
-                name="Open"
-                stroke="#F28A35"
-                strokeWidth={2.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                dot={{
-                  r: 5,
-                  fill: "#F28A35",
-                  stroke: "#FFFFFF",
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 7,
-                  fill: "#F28A35",
-                  stroke: "#FFFFFF",
-                  strokeWidth: 3,
-                }}
-                connectNulls
-                isAnimationActive
-                animationDuration={1200}
-                animationEasing="ease-out"
-              />
+  type="monotone"
+  dataKey="openDisplay"
+  name="Open"
+  stroke="#F28A35"
+  strokeWidth={2.8}
+  strokeLinecap="round"
+  strokeLinejoin="round"
+  dot={{
+    r: 5,
+    fill: "#F28A35",
+    stroke: "#FFFFFF",
+    strokeWidth: 2,
+  }}
+  activeDot={{
+    r: 7,
+    fill: "#F28A35",
+    stroke: "#FFFFFF",
+    strokeWidth: 3,
+  }}
+  connectNulls={false}
+  isAnimationActive
+  animationDuration={1200}
+  animationEasing="ease-out"
+/>
             </ComposedChart>
           </ResponsiveContainer>
         ) : (
