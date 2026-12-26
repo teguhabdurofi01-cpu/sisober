@@ -1066,62 +1066,181 @@ console.table(category);
 
 {/* SECTION DISTRIBUTION */}
 
+{/* SECTION DISTRIBUTION */}
+
 <Panel
   title="Distribusi section"
-  note="Proporsi temuan berdasarkan section"
+  note="Breakdown temuan berdasarkan section"
 >
-  <div className="h-[240px] w-full px-2 pb-3 pt-2">
-    {section.length > 0 ? (
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={section}
-            dataKey="value"
-            nameKey="name"
-            cx="50%"
-            cy="50%"
-            innerRadius={58}
-            outerRadius={82}
-            paddingAngle={3}
-            cornerRadius={5}
-            stroke="none"
-          >
-            {section.map((item, index) => (
-              <Cell
-                key={`${item.name}-${index}`}
-                fill={[
-                  "#6385D8",
-                  "#36B879",
-                  "#F28A35",
-                  "#8B6FD6",
-                  "#E5B84B",
-                  "#42A5B5",
-                  "#D87591",
-                  "#82918A",
-                ][index % 8]}
-              />
-            ))}
-          </Pie>
+  {(() => {
+    const sectionColors = [
+      "#5278D8",
+      "#36B879",
+      "#F2A65A",
+      "#9274D8",
+      "#42A5B5",
+      "#D87591",
+      "#82918A",
+      "#C4A64D",
+    ];
 
-          <Tooltip
-            formatter={(value: number, name: string) => [
-              value.toLocaleString("id-ID"),
-              name,
-            ]}
-          />
+    const total = section.reduce(
+      (sum, item) => sum + Number(item.value || 0),
+      0
+    );
 
-          <Legend
-            verticalAlign="bottom"
-            height={45}
-            iconType="circle"
-            wrapperStyle={{ fontSize: "10px" }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-    ) : (
-      <Empty />
-    )}
-  </div>
+    return (
+      <div className="px-4 pb-4 pt-3">
+        {section.length > 0 ? (
+          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_1fr]">
+
+            {/* DONUT CHART */}
+            <div className="relative mx-auto h-[230px] w-full max-w-[260px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={section}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={68}
+                    outerRadius={96}
+                    paddingAngle={3}
+                    cornerRadius={6}
+                    stroke="none"
+                    animationBegin={100}
+                    animationDuration={1100}
+                    animationEasing="ease-out"
+                  >
+                    {section.map((item, index) => (
+                      <Cell
+                        key={`${item.name}-${index}`}
+                        fill={sectionColors[index % sectionColors.length]}
+                      />
+                    ))}
+                  </Pie>
+
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+
+                      const item = payload[0];
+                      const value = Number(item.value || 0);
+                      const percentage = total
+                        ? ((value / total) * 100).toFixed(1)
+                        : "0";
+
+                      return (
+                        <div className="rounded-xl border border-[#E8EEEA] bg-white px-3 py-2.5 shadow-xl">
+                          <div className="mb-1 flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ background: item.payload.fill }}
+                            />
+                            <span className="max-w-[160px] truncate text-[11px] font-semibold text-[#53645A]">
+                              {item.name}
+                            </span>
+                          </div>
+
+                          <div className="text-lg font-extrabold text-[#263B30]">
+                            {value.toLocaleString("id-ID")}
+                          </div>
+
+                          <div className="text-[10px] text-[#94A198]">
+                            {percentage}% dari total temuan
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+
+              {/* CENTER LABEL */}
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[10px] font-semibold uppercase tracking-[1.5px] text-[#98A69E]">
+                  Total Finding
+                </span>
+
+                <span className="mt-1 text-[29px] font-extrabold tracking-tight text-[#263B30]">
+                  {total.toLocaleString("id-ID")}
+                </span>
+
+                <span className="mt-0.5 text-[10px] font-medium text-[#A0AAA4]">
+                  All sections
+                </span>
+              </div>
+            </div>
+
+            {/* SECTION LEGEND */}
+            <div className="min-w-0 space-y-3">
+              {[...section]
+                .sort((a, b) => Number(b.value) - Number(a.value))
+                .map((item) => {
+                  const originalIndex = section.findIndex(
+                    (sectionItem) => sectionItem.name === item.name
+                  );
+
+                  const color =
+                    sectionColors[
+                      (originalIndex >= 0 ? originalIndex : 0) %
+                        sectionColors.length
+                    ];
+
+                  const percentage = total
+                    ? (Number(item.value) / total) * 100
+                    : 0;
+
+                  return (
+                    <div
+                      key={item.name}
+                      className="group"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                            style={{ background: color }}
+                          />
+
+                          <span
+                            title={item.name}
+                            className="truncate text-[11px] font-medium text-[#63736A]"
+                          >
+                            {item.name}
+                          </span>
+                        </div>
+
+                        <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#34483D]">
+                          {Number(item.value).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+
+                      <div className="ml-[18px] h-[4px] overflow-hidden rounded-full bg-[#EDF1EE]">
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${percentage}%`,
+                            background: color,
+                          }}
+                        />
+                      </div>
+
+                      <div className="ml-[18px] mt-1 text-right text-[9px] tabular-nums text-[#A0AAA4]">
+                        {percentage.toFixed(1)}%
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ) : (
+          <Empty />
+        )}
+      </div>
+    );
+  })()}
 </Panel>
 
     </section>
