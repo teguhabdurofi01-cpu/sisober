@@ -495,11 +495,11 @@ export default async function Dashboard({
         companyRate={companyRate}
         category={countBy(
           rows.map((item) => item.categories?.name || "Tanpa kategori"),
-          8,
+          10,
         )}
         section={countBy(
           rows.map((item) => item.sections?.name || "Tanpa section"),
-          8,
+          10,
         )}
       />
       <footer className="command-footer">
