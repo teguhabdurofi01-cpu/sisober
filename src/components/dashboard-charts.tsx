@@ -1010,7 +1010,8 @@ export function SupportingDashboardCharts({
 
     
 {/* DOMINANT CATEGORY */}
-
+console.log("CATEGORY TOTAL:", category.length, category);
+console.log("SECTION TOTAL:", section.length, section);
 <Panel
   title="Kategori dominan"
   note="Top 10 kategori berdasarkan jumlah temuan"
