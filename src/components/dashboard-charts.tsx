@@ -1050,10 +1050,6 @@ console.table(category);
     )}
   </div>
 </Panel>
-
-
-
-
     
 {/* DOMINANT CATEGORY */}
 
@@ -1071,12 +1067,60 @@ console.table(category);
 
 <Panel
   title="Distribusi section"
-  note="Top section berdasarkan jumlah temuan"
+  note="Proporsi temuan berdasarkan section"
 >
-  <RankedInsightBars
-    data={section}
-    color="#6385D8"
-  />
+  <div className="h-[240px] w-full px-2 pb-3 pt-2">
+    {section.length > 0 ? (
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={section}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius={58}
+            outerRadius={82}
+            paddingAngle={3}
+            cornerRadius={5}
+            stroke="none"
+          >
+            {section.map((item, index) => (
+              <Cell
+                key={`${item.name}-${index}`}
+                fill={[
+                  "#6385D8",
+                  "#36B879",
+                  "#F28A35",
+                  "#8B6FD6",
+                  "#E5B84B",
+                  "#42A5B5",
+                  "#D87591",
+                  "#82918A",
+                ][index % 8]}
+              />
+            ))}
+          </Pie>
+
+          <Tooltip
+            formatter={(value: number, name: string) => [
+              value.toLocaleString("id-ID"),
+              name,
+            ]}
+          />
+
+          <Legend
+            verticalAlign="bottom"
+            height={45}
+            iconType="circle"
+            wrapperStyle={{ fontSize: "10px" }}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    ) : (
+      <Empty />
+    )}
+  </div>
 </Panel>
 
     </section>
