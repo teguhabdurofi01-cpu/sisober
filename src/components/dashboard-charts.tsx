@@ -153,18 +153,22 @@ function MonthlyResolutionTooltip({
   active?: boolean;
   payload?: Array<{
     dataKey?: string;
-    value?: number | string;
+    value?: number | string | null;
   }>;
   label?: string | number;
 }) {
   if (!active || !payload?.length) return null;
 
   const open = Number(
-    payload.find((item) => item.dataKey === "open")?.value ?? 0
+    payload.find(
+      (item) => item.dataKey === "openDisplay"
+    )?.value ?? 0
   );
 
   const closed = Number(
-    payload.find((item) => item.dataKey === "closed")?.value ?? 0
+    payload.find(
+      (item) => item.dataKey === "closed"
+    )?.value ?? 0
   );
 
   return (
@@ -212,7 +216,13 @@ function MonthlyResolutionFlow({
 }: {
   monthly: MonthlyPoint[];
 }) {
-    console.log("MONTHLY FINDING DATA:", monthly);
+  console.log("MONTHLY FINDING DATA:", monthly);
+
+  const chartData = monthly.map((item) => ({
+    ...item,
+    openDisplay:
+      Number(item.open) > 0 ? Number(item.open) : null,
+  }));
 
   const maxValue = Math.max(
     1,
@@ -220,12 +230,6 @@ function MonthlyResolutionFlow({
       Math.max(Number(item.open) || 0, Number(item.closed) || 0)
     )
   );
-  const chartData = monthly.map((item) => ({
-  ...item,
-  openDisplay: Number(item.open) > 0 ? Number(item.open) : null,
-}));
-
-  
 
   const chartDomain = Math.ceil(maxValue * 1.15);
 
