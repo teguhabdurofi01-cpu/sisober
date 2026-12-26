@@ -1004,7 +1004,8 @@ console.table(category);
                 </span>
               </div>
           </div>
-        </div>
+            </div>
+       
       );
     })}
 </div>
