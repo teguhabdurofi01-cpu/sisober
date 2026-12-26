@@ -936,22 +936,6 @@ console.table(category);
   title="Closure rate kontraktor"
   note="Contractor performance ranking"
 >
-  <div className="px-4 pb-4 pt-3">
-    {companyRate.length > 0 ? (
-      <>
-        {/* SUMMARY */}
-        <div className="mb-4 flex items-center justify-between rounded-xl bg-[#F7F9F8] px-3.5 py-3">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-wider text-[#91A097]">
-              Contractors evaluated
-            </p>
-            <p className="mt-0.5 text-xl font-extrabold tabular-nums text-[#172B24]">
-              {companyRate.length}
-            </p>
-          </div>
-        </div>
-
-        {/* CONTRACTOR RANKING */}
 <div className="space-y-1">
   {[...companyRate]
     .sort((a, b) => b.value - a.value)
